@@ -19,7 +19,7 @@ internal static class AllowedValues
     private static readonly IReadOnlyList<string> BookingStatuses = BookingStatusCodes.All;
     private static readonly IReadOnlyList<string> Conditions = ItemConditionCodes.All;
     private static readonly IReadOnlyList<string> Roles = RoleCodes.All;
-    private static readonly IReadOnlyList<string> ItemStatuses = [ItemStatusCodes.Available, ItemStatusCodes.OutOfService, ItemStatusCodes.Retired];
+    private static readonly IReadOnlyList<string> ItemStatuses = [ItemStatusCodes.Available, ItemStatusCodes.NoFreeDates, ItemStatusCodes.OutOfService, ItemStatusCodes.Retired];
     private static readonly IReadOnlyList<string> MaintenanceTypes = Constants(typeof(MaintenanceTypeCodes));
     private static readonly IReadOnlyList<string> Decisions = [DecisionOutcomes.Approved, DecisionOutcomes.Declined];
     private static readonly IReadOnlyList<string> AssessmentResults = Constants(typeof(AssessmentOutcomes));

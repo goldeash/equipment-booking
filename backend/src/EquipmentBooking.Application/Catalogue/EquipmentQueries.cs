@@ -88,72 +88,67 @@ public sealed class EquipmentQueries
                     && (record.EndDate == null || record.EndDate >= from)));
         }
 
-        items = query.Sort switch
+        var rows = WithAvailability(items, today);
+
+        // Items without a free day go last in every order: they cannot be booked.
+        var ordered = rows.OrderBy(row => row.Item.RetiredAt == null && !row.HasFreeDay);
+        rows = query.Sort switch
         {
-            "-name" => items.OrderByDescending(item => item.Name).ThenBy(item => item.Id),
-            "inventoryNumber" => items.OrderBy(item => item.InventoryNumber),
-            "-inventoryNumber" => items.OrderByDescending(item => item.InventoryNumber),
-            "value" => items.OrderBy(item => item.Value).ThenBy(item => item.Id),
-            "-value" => items.OrderByDescending(item => item.Value).ThenBy(item => item.Id),
-            _ => items.OrderBy(item => item.Name).ThenBy(item => item.Id),
+            "-name" => ordered.ThenByDescending(row => row.Item.Name).ThenBy(row => row.Item.Id),
+            "inventoryNumber" => ordered.ThenBy(row => row.Item.InventoryNumber),
+            "-inventoryNumber" => ordered.ThenByDescending(row => row.Item.InventoryNumber),
+            "value" => ordered.ThenBy(row => row.Item.Value).ThenBy(row => row.Item.Id),
+            "-value" => ordered.ThenByDescending(row => row.Item.Value).ThenBy(row => row.Item.Id),
+            _ => ordered.ThenBy(row => row.Item.Name).ThenBy(row => row.Item.Id),
         };
 
-        return await items
-            .Select(item => new EquipmentListItem(
-                item.Id,
-                item.InventoryNumber,
-                item.Name,
-                item.CategoryId,
-                item.Category!.Name,
-                item.LocationId,
-                item.Location!.Name,
-                item.Value,
-                item.ConditionCode,
-                item.RetiredAt != null
+        return await rows
+            .Select(row => new EquipmentListItem(
+                row.Item.Id,
+                row.Item.InventoryNumber,
+                row.Item.Name,
+                row.Item.CategoryId,
+                row.Item.Category!.Name,
+                row.Item.LocationId,
+                row.Item.Location!.Name,
+                row.Item.Value,
+                row.Item.ConditionCode,
+                row.Item.RetiredAt != null
                     ? ItemStatusCodes.Retired
-                    : _db.MaintenanceRecords.Any(record =>
-                        record.EquipmentItemId == item.Id
-                        && record.TakesOutOfService
-                        && record.StartDate <= today
-                        && (record.EndDate == null || record.EndDate >= today))
+                    : row.OutOfService
                         ? ItemStatusCodes.OutOfService
-                        : ItemStatusCodes.Available,
-                item.IsSpecialised || item.Category.IsSpecialised,
-                item.Features.OrderBy(feature => feature.Name).Select(feature => feature.Name).ToList()))
+                        : row.HasFreeDay ? ItemStatusCodes.Available : ItemStatusCodes.NoFreeDates,
+                row.Item.IsSpecialised || row.Item.Category.IsSpecialised,
+                row.Item.Features.OrderBy(feature => feature.Name).Select(feature => feature.Name).ToList()))
             .ToPagedResultAsync(query, cancellationToken);
     }
 
     public async Task<EquipmentDetails> GetAsync(long id, CancellationToken cancellationToken)
     {
         var today = await _calendar.GetTodayAsync(cancellationToken);
-        var details = await _db.EquipmentItems.AsNoTracking()
-            .Where(item => item.Id == id)
-            .Select(item => new EquipmentDetails(
-                item.Id,
-                item.InventoryNumber,
-                item.Name,
-                item.Description,
+        var details = await WithAvailability(_db.EquipmentItems.AsNoTracking().Where(item => item.Id == id), today)
+            .Select(row => new EquipmentDetails(
+                row.Item.Id,
+                row.Item.InventoryNumber,
+                row.Item.Name,
+                row.Item.Description,
                 new CategorySummary(
-                    item.CategoryId,
-                    item.Category!.Name,
-                    item.Category.MaxLoanDays,
-                    item.Category.UsageGuidelines,
-                    item.Category.IsSpecialised),
-                new NamedItem(item.LocationId, item.Location!.Name),
-                item.Value,
-                item.ConditionCode,
-                item.RetiredAt != null
+                    row.Item.CategoryId,
+                    row.Item.Category!.Name,
+                    row.Item.Category.MaxLoanDays,
+                    row.Item.Category.UsageGuidelines,
+                    row.Item.Category.IsSpecialised),
+                new NamedItem(row.Item.LocationId, row.Item.Location!.Name),
+                row.Item.Value,
+                row.Item.ConditionCode,
+                row.Item.RetiredAt != null
                     ? ItemStatusCodes.Retired
-                    : _db.MaintenanceRecords.Any(record =>
-                        record.EquipmentItemId == item.Id
-                        && record.TakesOutOfService
-                        && record.StartDate <= today
-                        && (record.EndDate == null || record.EndDate >= today))
+                    : row.OutOfService
                         ? ItemStatusCodes.OutOfService
-                        : ItemStatusCodes.Available,
-                item.IsSpecialised,
-                item.Features.OrderBy(feature => feature.Name).Select(feature => new NamedItem(feature.Id, feature.Name)).ToList(),
-                item.RetiredAt))
+                        : row.HasFreeDay ? ItemStatusCodes.Available : ItemStatusCodes.NoFreeDates,
+                row.Item.IsSpecialised,
+                row.Item.Features.OrderBy(feature => feature.Name).Select(feature => new NamedItem(feature.Id, feature.Name)).ToList(),
+                row.Item.RetiredAt))
             .SingleOrDefaultAsync(cancellationToken);
 
         if (details is null || (details.Status == ItemStatusCodes.Retired && !_currentUser.IsInRole(RoleCodes.Administrator)))
@@ -192,6 +187,52 @@ public sealed class EquipmentQueries
             .ToListAsync(cancellationToken);
 
         return [.. bookings.Concat(maintenance).OrderBy(period => period.StartDate)];
+    }
+
+    /// <summary>
+    /// Adds the availability facts of every item, evaluated by the database within the same query. An
+    /// item has a free day when today, or the day after the end of one of its bookings or maintenance
+    /// periods, lies before the availability horizon and is taken by no blocking booking, overdue loan
+    /// (blocks every later day) or out of service maintenance; the first free day is always one of these.
+    /// </summary>
+    private IQueryable<ItemAvailabilityRow> WithAvailability(IQueryable<EquipmentItem> items, DateOnly today)
+    {
+        var horizon = today.AddDays(ItemStatusCodes.AvailabilityHorizonDays);
+        var bookings = _db.Bookings.Where(booking => BookingStatusCodes.Blocking.Contains(booking.StatusCode));
+        var maintenance = _db.MaintenanceRecords.Where(record => record.TakesOutOfService);
+
+        return items.Select(item => new ItemAvailabilityRow
+        {
+            Item = item,
+            OutOfService = maintenance.Any(record =>
+                record.EquipmentItemId == item.Id
+                && record.StartDate <= today
+                && (record.EndDate == null || record.EndDate >= today)),
+            HasFreeDay = bookings
+                .Where(booking =>
+                    booking.EquipmentItemId == item.Id
+                    && booking.StatusCode != BookingStatusCodes.Overdue
+                    && booking.EndDate >= today
+                    && booking.EndDate < horizon)
+                .Select(booking => booking.EndDate.AddDays(1))
+                .Concat(maintenance
+                    .Where(record =>
+                        record.EquipmentItemId == item.Id
+                        && record.EndDate != null
+                        && record.EndDate >= today
+                        && record.EndDate < horizon)
+                    .Select(record => record.EndDate!.Value.AddDays(1)))
+                .Concat(new[] { today })
+                .Any(day =>
+                    !bookings.Any(booking =>
+                        booking.EquipmentItemId == item.Id
+                        && booking.StartDate <= day
+                        && (booking.EndDate >= day || booking.StatusCode == BookingStatusCodes.Overdue))
+                    && !maintenance.Any(record =>
+                        record.EquipmentItemId == item.Id
+                        && record.StartDate <= day
+                        && (record.EndDate == null || record.EndDate >= day))),
+        });
     }
 
     public async Task<IReadOnlyList<EquipmentHistoryEvent>> GetHistoryAsync(long id, CancellationToken cancellationToken)
