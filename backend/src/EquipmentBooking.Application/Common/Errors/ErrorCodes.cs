@@ -11,7 +11,6 @@ public static class ErrorCodes
     public const string RateLimited = "request.rate_limited";
 
     public const string InvalidCredentials = "auth.invalid_credentials";
-    public const string LockedOut = "auth.locked_out";
     public const string InvalidRefreshToken = "auth.invalid_refresh_token";
     public const string Unauthorized = "auth.unauthorized";
 
@@ -23,5 +22,6 @@ public static class ErrorCodes
     public const string ItemHasFutureBookings = "equipment.has_future_bookings";
     public const string DuplicateName = "reference.duplicate_name";
     public const string DuplicateEmail = "user.duplicate_email";
+    public const string SelfChangeNotAllowed = "user.self_change_not_allowed";
     public const string ConfirmationRequired = "maintenance.confirmation_required";
 }

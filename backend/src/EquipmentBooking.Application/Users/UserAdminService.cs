@@ -91,7 +91,7 @@ public sealed class UserAdminService
             ?? throw new NotFoundException("User", id);
         if (id == _currentUser.UserId && (!request.IsActive || request.Role != RoleCodes.Administrator))
         {
-            throw new BusinessRuleException(ErrorCodes.Forbidden, "Administrators cannot deactivate themselves or remove their own administrator role.");
+            throw new BusinessRuleException(ErrorCodes.SelfChangeNotAllowed, "Administrators cannot deactivate themselves or remove their own administrator role.");
         }
 
         var roleChanged = user.ChangeRole(request.Role);
