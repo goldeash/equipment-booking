@@ -39,11 +39,13 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddApiSecurity();
     builder.Services.AddApiServices(builder.Configuration);
+    builder.Services.AddHosting(builder.Configuration);
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AppDbContext>("database", tags: [ApiServiceCollectionExtensions.ReadinessTag]);
 
     var app = builder.Build();
 
+    app.UseProxyHeaders();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
@@ -56,18 +58,25 @@ try
     }
 
     app.UseHttpsRedirection();
+    app.UseSpaStaticFiles();
     app.UseCors(CorsSettings.PolicyName);
     app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapApiDocumentation();
-    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+    app.MapHealthChecks("/health/live", new HealthCheckOptions
+    {
+        Predicate = _ => false,
+        ResponseWriter = HealthResponseWriter.WriteAsync,
+    }).AllowAnonymous();
     app.MapHealthChecks("/health/ready", new HealthCheckOptions
     {
         Predicate = check => check.Tags.Contains(ApiServiceCollectionExtensions.ReadinessTag),
+        ResponseWriter = HealthResponseWriter.WriteAsync,
     }).AllowAnonymous();
     app.MapControllers();
+    app.MapSpaFallback();
 
     await app.RunAsync();
 }
