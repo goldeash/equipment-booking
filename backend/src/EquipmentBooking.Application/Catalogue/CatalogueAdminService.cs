@@ -75,13 +75,13 @@ public sealed class CatalogueAdminService
             var hasFutureBookings = await _db.Bookings.AnyAsync(
                 booking => booking.EquipmentItemId == id
                     && BookingStatusCodes.Blocking.Contains(booking.StatusCode)
-                    && booking.EndDate >= today,
+                    && (booking.EndDate >= today || booking.StatusCode == BookingStatusCodes.Overdue),
                 ct);
             if (hasFutureBookings)
             {
                 throw new BusinessRuleException(
                     ErrorCodes.ItemHasFutureBookings,
-                    "The item has current or future bookings. Cancel or complete them before retiring the item.");
+                    "The item has current or future bookings or an overdue loan. Cancel or complete them before retiring the item.");
             }
 
             item.Retire(_calendar.Now);
