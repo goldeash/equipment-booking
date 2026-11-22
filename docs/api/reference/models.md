@@ -584,7 +584,7 @@ Item card with category, location, features and effective status.
 | location | [NamedItem](models.md#nameditem) | yes | Where the item is kept. |
 | value | number (double) | yes | Replacement value in EUR. |
 | conditionCode | string | yes | new, good, fair or damaged. Allowed values: `new`, `good`, `fair`, `damaged`. |
-| status | string | yes | Effective status: available, out_of_service or retired. Allowed values: `available`, `out_of_service`, `retired`. |
+| status | string | yes | Effective status: available, out_of_service or retired. Allowed values: `available`, `no_free_dates`, `out_of_service`, `retired`. |
 | isSpecialised | boolean | yes | Item level flag; the item is also specialised when its category is. |
 | features | array of [NamedItem](models.md#nameditem) | yes | Searchable features. |
 | retiredAt | string (date-time), nullable | yes | When the item was retired; null while it is in use. |
@@ -667,7 +667,7 @@ Item in the catalogue search result.
 | locationName | string | yes | Name of the location. |
 | value | number (double) | yes | Replacement value in EUR. |
 | conditionCode | string | yes | new, good, fair or damaged. Allowed values: `new`, `good`, `fair`, `damaged`. |
-| status | string | yes | Effective status today: available, out_of_service or retired. Allowed values: `available`, `out_of_service`, `retired`. |
+| status | string | yes | Effective status today: available, out_of_service or retired. Allowed values: `available`, `no_free_dates`, `out_of_service`, `retired`. |
 | isSpecialised | boolean | yes | Whether the item or its category is specialised. |
 | features | array of string | yes | Names of the features. |
 

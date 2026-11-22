@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.1.0 (2026-11-22)
+
+### Behaviour
+
+- New item status `no_free_dates` in the catalogue and on the item: bookings, loans and maintenance take every day of the next 120 days, so the item cannot be booked. Such items are listed after all other items in every sort order. Clients that do not know the value show it as unavailable ([versioning](guides/versioning.md)).
+
 ## 1.0.0 (2026-11-22)
 
 First documented release of `/api/v1`.
