@@ -73,7 +73,7 @@ const booking = await bookingsApi.create({ equipmentItemId: 46, startDate: '2026
 | Manager | `GET /approval-queue`, `POST /bookings/{id}/decisions`, `GET /bookings/{id}/requester-history` |
 | Administrator | `GET /loans`, `POST /bookings/{id}/loan`, `PUT /bookings/{id}/loan/return`, equipment, categories, users, settings, maintenance records, decision log |
 
-The full specification is `docs/api/openapi.json`; the interactive reference is served by the API at `/docs`.
+The full specification is `docs/api/schemas/openapi.json` and the API documentation with guides and reference is in [docs/api](../api/README.md); the interactive reference is served by the API at `/docs`.
 
 ## User flows
 

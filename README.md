@@ -23,7 +23,7 @@ Bachelor diploma project, European Humanities University, by Denis Ivanets.
 | Backend | ASP.NET Core on .NET 10, layered architecture (Domain, Application, Infrastructure, Api), Entity Framework Core 10, FluentValidation, Serilog, JWT bearer authentication |
 | Database | PostgreSQL 18 (Neon), migrations, reference tables, exclusion constraint, triggers enforcing the business rules, views, database roles with least privilege |
 | Frontend | React 19, TypeScript, Vite, Mantine, TanStack Query, Zustand, react-hook-form, zod |
-| API documentation | OpenAPI 3.1 generated at build (`docs/api/openapi.json`), interactive reference at `/docs` |
+| API documentation | OpenAPI 3.1 generated at build and validated with Redocly CLI (`docs/api/schemas/openapi.json`), interactive reference at `/docs`, guides, tutorial and Markdown reference in [docs/api](docs/api/README.md) |
 | Tests | xUnit v3, NSubstitute, Shouldly, coverlet; Vitest, Testing Library, MSW |
 
 ## Repository structure
@@ -35,7 +35,8 @@ backend/                 ASP.NET Core solution (EquipmentBooking.slnx)
   tools/                 Demo data generator (not deployed)
 frontend/                React single page application
 database/                DDL script generated from the migrations, login roles script, data dictionary query
-docs/                    Documentation: database, frontend, API specification, personal data
+docs/                    Documentation: API, database, frontend, personal data
+tools/                   Generator of the Markdown API reference
 ```
 
 ## Run locally
@@ -130,6 +131,6 @@ npm run lint
 |---|---|
 | Database: data dictionary, schema, integrity, roles, versioning, test data | [docs/database](docs/database/README.md) |
 | Frontend architecture, flows and tests | [docs/frontend](docs/frontend/README.md) |
-| API specification | [docs/api/openapi.json](docs/api/openapi.json) |
+| API documentation: getting started, tutorial, guides, reference, specification | [docs/api](docs/api/README.md) |
 | Personal data and processors | [docs/legal/processors.md](docs/legal/processors.md) |
 | Third-party licences | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) |
