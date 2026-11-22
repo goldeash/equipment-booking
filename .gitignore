@@ -16,6 +16,8 @@ secrets.json
 TestResults/
 coverage/
 coverage-report/
+test-results/
+artifacts/
 *.coverage
 *.coveragexml
 *.nupkg
