@@ -1,0 +1,163 @@
+# Booking workflow of the tutorial (docs/api/tutorials/book-equipment.md) for the HTTP client of
+# Visual Studio 2022 17.12 or later (including Visual Studio 2026). Run the requests from top to bottom;
+# later requests use values of earlier responses. The demo password is read from the environment
+# variable EB_DEMO_PASSWORD of the process that started the editor.
+
+@host = http://localhost:5186
+@base = {{host}}/api/v1
+@password = {{$processEnv EB_DEMO_PASSWORD}}
+@start = {{$datetime "yyyy-MM-dd"}}
+@end = {{$datetime "yyyy-MM-dd" 2 d}}
+
+### Health of the API
+GET {{host}}/health/live
+
+### 1. Sign in as the employee
+# @name employeeSession
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{
+  "email": "employee@company.example",
+  "password": "{{password}}"
+}
+
+###
+@employeeToken = {{employeeSession.response.body.$.accessToken}}
+
+### 2. Profile of the signed in user
+GET {{base}}/me
+Authorization: Bearer {{employeeToken}}
+
+### 3. Cameras free for the next three days, cheapest first
+# @name search
+GET {{base}}/equipment?q=camera&availableFrom={{start}}&availableTo={{end}}&sort=value&pageSize=3
+Authorization: Bearer {{employeeToken}}
+
+###
+@itemId = {{search.response.body.$.items[0].id}}
+
+### 4. Booked periods of the item for the next month
+GET {{base}}/equipment/{{itemId}}/booked-periods?from={{start}}&to={{$datetime "yyyy-MM-dd" 30 d}}
+Authorization: Bearer {{employeeToken}}
+
+### 5. Request the item (201, routed to the manager)
+# @name booking
+POST {{base}}/bookings
+Authorization: Bearer {{employeeToken}}
+Content-Type: application/json
+
+{
+  "equipmentItemId": {{itemId}},
+  "startDate": "{{start}}",
+  "endDate": "{{end}}",
+  "purpose": "Recording a customer interview for the case study"
+}
+
+###
+@bookingId = {{booking.response.body.$.id}}
+
+### 6. The same dates again (409 booking.overlap with conflictingPeriods)
+POST {{base}}/bookings
+Authorization: Bearer {{employeeToken}}
+Content-Type: application/json
+
+{
+  "equipmentItemId": {{itemId}},
+  "startDate": "{{start}}",
+  "endDate": "{{end}}",
+  "purpose": "Second request"
+}
+
+### 7. Sign in as the manager
+# @name managerSession
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{
+  "email": "manager@company.example",
+  "password": "{{password}}"
+}
+
+###
+@managerToken = {{managerSession.response.body.$.accessToken}}
+
+### 8. Approval queue of the department
+GET {{base}}/approval-queue?pageSize=100
+Authorization: Bearer {{managerToken}}
+
+### 9. Return history of the requester
+GET {{base}}/bookings/{{bookingId}}/requester-history
+Authorization: Bearer {{managerToken}}
+
+### 10. Decline without a comment (400 validation.failed)
+POST {{base}}/bookings/{{bookingId}}/decisions
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "outcome": "declined"
+}
+
+### 11. Approve
+POST {{base}}/bookings/{{bookingId}}/decisions
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "outcome": "approved",
+  "comment": "Approved for the customer interview."
+}
+
+### 12. Unread notifications of the employee
+GET {{base}}/me/notifications?unreadOnly=true&pageSize=5
+Authorization: Bearer {{employeeToken}}
+
+### 13. The employee cannot issue items (403 access.forbidden)
+POST {{base}}/bookings/{{bookingId}}/loan
+Authorization: Bearer {{employeeToken}}
+
+### 14. Sign in as the administrator
+# @name adminSession
+POST {{base}}/auth/sessions
+Content-Type: application/json
+
+{
+  "email": "admin@company.example",
+  "password": "{{password}}"
+}
+
+###
+@adminToken = {{adminSession.response.body.$.accessToken}}
+
+### 15. Issue the item
+POST {{base}}/bookings/{{bookingId}}/loan
+Authorization: Bearer {{adminToken}}
+
+### 16. Record the return
+PUT {{base}}/bookings/{{bookingId}}/loan/return
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "conditionCode": "good",
+  "comment": null
+}
+
+### 17. The same return again (422 booking.invalid_transition)
+PUT {{base}}/bookings/{{bookingId}}/loan/return
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "conditionCode": "good",
+  "comment": null
+}
+
+### 18. History of the item
+GET {{base}}/equipment/{{itemId}}/history
+Authorization: Bearer {{adminToken}}
+
+### 19. Decision log with the compared values of every check
+GET {{base}}/approval-assessments?pageSize=5
+Authorization: Bearer {{adminToken}}
