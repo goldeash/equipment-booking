@@ -1,0 +1,339 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NODE_VERSION: '26'
+  COVERAGE_MINIMUM: '70'
+  # Pushes to main and manual runs on main publish the image and deploy it.
+  RELEASE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # The integration tests rebuild the schema of the shared test database, so runs never overlap.
+    concurrency:
+      group: test-database
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      EB_TEST_DB_OWNER_CONNECTION: ${{ secrets.TEST_DB_OWNER_CONNECTION }}
+      EB_TEST_DB_APP_CONNECTION: ${{ secrets.TEST_DB_APP_CONNECTION }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/Directory.Packages.props', 'backend/**/*.csproj', 'backend/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore tools and packages
+        run: |
+          dotnet tool restore
+          dotnet restore EquipmentBooking.slnx
+
+      - name: Check formatting and code style
+        run: dotnet format EquipmentBooking.slnx --verify-no-changes --no-restore
+
+      - name: Build (warnings are errors)
+        run: dotnet build EquipmentBooking.slnx --configuration Release --no-restore
+
+      - name: Check that the committed OpenAPI document matches the code
+        run: git diff --exit-code -- ../docs/api/schemas/openapi.json
+
+      - name: Check that the database tests are configured
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if [ -z "$EB_TEST_DB_OWNER_CONNECTION" ] || [ -z "$EB_TEST_DB_APP_CONNECTION" ]; then
+            echo "::error::The secrets TEST_DB_OWNER_CONNECTION and TEST_DB_APP_CONNECTION are required to run the integration tests."
+            exit 1
+          fi
+
+      - name: Run unit and integration tests with coverage
+        run: >
+          dotnet test --solution EquipmentBooking.slnx --configuration Release --no-build
+          --results-directory "$GITHUB_WORKSPACE/backend/TestResults"
+          --report-xunit-trx
+          --coverlet --coverlet-output-format cobertura
+          --coverlet-include "[EquipmentBooking.Domain]*"
+          --coverlet-include "[EquipmentBooking.Application]*"
+
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        run: node ../tools/ci/test-summary.mjs trx TestResults "Backend tests"
+
+      - name: Create the coverage report
+        if: ${{ !cancelled() }}
+        run: |
+          dotnet reportgenerator -reports:"TestResults/coverage.cobertura.*.xml" -targetdir:coverage-report -reporttypes:"MarkdownSummaryGithub;JsonSummary;HtmlInline"
+          cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce the coverage minimum of the business logic
+        run: node ../tools/ci/coverage-gate.mjs coverage-report/Summary.json "$COVERAGE_MINIMUM"
+
+      - name: Check NuGet packages for known vulnerabilities
+        run: |
+          dotnet list EquipmentBooking.slnx package --vulnerable --include-transitive | tee vulnerable-packages.txt
+          if grep -q "has the following vulnerable packages" vulnerable-packages.txt; then
+            echo "::error::Vulnerable NuGet packages found."
+            exit 1
+          fi
+
+      - name: Build the database migrations bundle
+        run: >
+          dotnet ef migrations bundle
+          --project src/EquipmentBooking.Infrastructure
+          --startup-project src/EquipmentBooking.Infrastructure
+          --configuration Release --self-contained --target-runtime linux-x64
+          --output artifacts/efbundle
+
+      - name: Upload test results and coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-results
+          path: |
+            backend/TestResults
+            backend/coverage-report
+          retention-days: 14
+
+      - name: Upload the migrations bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: migrations-bundle
+          path: backend/artifacts/efbundle
+          retention-days: 14
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-fund
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Check formatting (Prettier)
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results/frontend.xml
+
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        run: node ../tools/ci/test-summary.mjs junit test-results "Frontend tests"
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit dependencies for known vulnerabilities
+        run: npm audit --audit-level=moderate
+
+      - name: Upload the build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 14
+
+  api-docs:
+    name: API documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Lint the OpenAPI document (Redocly CLI)
+        run: npx --yes @redocly/cli@2.82.0 lint --format=github-actions
+
+      - name: Check that the Markdown reference matches the OpenAPI document
+        run: |
+          node tools/openapi/generate-reference.mjs
+          git diff --exit-code -- docs/api/reference
+
+  image:
+    name: Container image
+    needs: [backend, frontend, api-docs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+      reference: ${{ steps.name.outputs.image }}:sha-${{ github.sha }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Name the image
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Sign in to GitHub Container Registry
+        if: env.RELEASE == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.name.outputs.image }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ env.RELEASE == 'true' }}
+          labels: |
+            org.opencontainers.image.title=Equipment Booking
+            org.opencontainers.image.description=Equipment reservation and inventory management system
+
+      - name: Build the image (multi-stage)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: equipment-booking:smoke-test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check that the container starts and serves the application
+        env:
+          SMOKE_JWT_KEY: smoke-test-only-signing-key-not-a-secret-0123456789
+        run: |
+          docker run --detach --name smoke-test --publish 8080:8080 \
+            --env ConnectionStrings__Default="Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=3" \
+            --env Jwt__SigningKey="$SMOKE_JWT_KEY" \
+            equipment-booking:smoke-test
+          for attempt in $(seq 1 30); do
+            body="$(curl --silent http://localhost:8080/health/live || true)"
+            [ -n "$body" ] && break
+            sleep 2
+          done
+          echo "Health: $body"
+          version="$(jq -r '.version // empty' <<<"$body")"
+          page_type="$(curl --silent --output /dev/null --write-out '%{content_type}' http://localhost:8080/)"
+          if [ "$version" != "$GITHUB_SHA" ] || [[ "$page_type" != text/html* ]]; then
+            echo "::error::The container did not start correctly (version '$version', page type '$page_type')."
+            docker logs smoke-test
+            exit 1
+          fi
+          echo "The container reports version $version and serves the web application."
+          docker rm --force smoke-test
+
+      - name: Push the image
+        if: env.RELEASE == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to production
+    needs: [backend, image]
+    # Runs once production is configured: repository variable PRODUCTION_URL.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.PRODUCTION_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Download the migrations bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: migrations-bundle
+          path: migrations
+
+      - name: Apply the database migrations
+        env:
+          ConnectionStrings__Migrations: ${{ secrets.PRODUCTION_DB_MIGRATION_CONNECTION }}
+        run: |
+          chmod +x migrations/efbundle
+          migrations/efbundle
+
+      - name: Deploy the image and wait for the new version
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: bash tools/ci/render-deploy.sh "${{ needs.image.outputs.reference }}" "${{ github.sha }}"
+
+      - name: Summarise the deployment
+        run: |
+          {
+            echo "### Deployment"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | \`${{ github.sha }}\` |"
+            echo "| Image | \`${{ needs.image.outputs.reference }}\` |"
+            echo "| URL | ${{ vars.PRODUCTION_URL }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
