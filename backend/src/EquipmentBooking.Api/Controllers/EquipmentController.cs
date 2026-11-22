@@ -3,6 +3,7 @@ using EquipmentBooking.Application.Catalogue;
 using EquipmentBooking.Application.Common.Paging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace EquipmentBooking.Api.Controllers;
 
@@ -37,14 +38,18 @@ public sealed class EquipmentController : ControllerBase
         Ok(await _queries.GetAsync(id, cancellationToken));
 
     /// <summary>Returns the periods in which the item is booked or out of service, without names of employees.</summary>
+    /// <param name="id">Identifier of the equipment item.</param>
+    /// <param name="from">First day of the range.</param>
+    /// <param name="to">Last day of the range (inclusive), not before from and at most 366 days after it.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     [HttpGet("{id:long}/booked-periods")]
     [ProducesResponseType<IReadOnlyList<BookedPeriod>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<BookedPeriod>>> GetBookedPeriods(
         long id,
-        [FromQuery] DateOnly from,
-        [FromQuery] DateOnly to,
+        [FromQuery, BindRequired] DateOnly from,
+        [FromQuery, BindRequired] DateOnly to,
         CancellationToken cancellationToken) =>
         Ok(await _queries.GetBookedPeriodsAsync(id, new BookedPeriodsQuery(from, to), cancellationToken));
 

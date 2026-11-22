@@ -50,7 +50,7 @@ public sealed class AuthController : ControllerBase
         return Ok(result.Session);
     }
 
-    /// <summary>Signs out: revokes the refresh token and deletes the cookie.</summary>
+    /// <summary>Signs out: revokes the refresh token sent in the eb_refresh cookie, if any, and deletes the cookie.</summary>
     [HttpDelete("current")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
