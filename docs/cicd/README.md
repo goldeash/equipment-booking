@@ -9,6 +9,7 @@ Every change of the repository is checked, tested and packaged automatically; ev
 | Rollback workflow | [rollback.yml](../../.github/workflows/rollback.yml): manual start with the version to restore |
 | Artifact registry | GitHub Container Registry, image `ghcr.io/goldeash/equipment-booking` |
 | Hosting | Render web service running the container image, defined in [render.yaml](../../render.yaml); PostgreSQL on Neon |
+| Production | https://equipment-booking-56wo.onrender.com |
 
 ## Pipeline
 

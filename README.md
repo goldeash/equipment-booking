@@ -6,6 +6,8 @@ Web-based equipment reservation and inventory management system with AI-assisted
 
 Bachelor diploma project, European Humanities University, by Denis Ivanets.
 
+**Live application:** https://equipment-booking-56wo.onrender.com (interactive API reference at https://equipment-booking-56wo.onrender.com/docs). The free hosting instance sleeps after 15 minutes without requests, so the first page may take up to a minute to load.
+
 ## Features
 
 - Catalogue search by keyword, category, location, features and availability on dates

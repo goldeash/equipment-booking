@@ -21,7 +21,7 @@ Documentation for developers who integrate with the REST API of the Equipment Bo
 ## Specification and interactive reference
 
 - **OpenAPI 3.1 specification:** [schemas/openapi.json](schemas/openapi.json). It is generated from the code at every build, so it always matches the API, and it is checked with [Redocly CLI](https://redocly.com/docs/cli/) against the recommended ruleset; the examples are validated against their schemas.
-- **Interactive reference:** a running API serves the reference with request forms at `/docs` (Scalar) and the specification at `/openapi/v1.json`. Locally: http://localhost:5186/docs after `dotnet run --project backend/src/EquipmentBooking.Api --launch-profile http`. Sign in through `POST /api/v1/auth/sessions`, copy `accessToken` and paste it into the bearer authentication of the reference to try protected endpoints.
+- **Interactive reference:** a running API serves the reference with request forms at `/docs` (Scalar) and the specification at `/openapi/v1.json`. Deployed: https://equipment-booking-56wo.onrender.com/docs. Locally: http://localhost:5186/docs after `dotnet run --project backend/src/EquipmentBooking.Api --launch-profile http`. Sign in through `POST /api/v1/auth/sessions`, copy `accessToken` and paste it into the bearer authentication of the reference to try protected endpoints.
 - **Markdown reference:** [reference](reference/README.md), generated from the specification; readable directly on GitHub.
 
 ## Folder structure
@@ -68,7 +68,7 @@ The build writes `docs/api/schemas/openapi.json`, the lint uses `redocly.yaml` i
 
 ### Known gaps and limitations
 
-- The public base URL is not part of the specification yet: the server entry is relative (`/`), so the specification describes the host that serves it. The URL of the deployed API is added when the API is deployed.
+- The server entry of the specification is relative (`/`), so the document describes the host that serves it: https://equipment-booking-56wo.onrender.com in production, http://localhost:5186 locally. The first request after 15 minutes without traffic takes up to a minute, because the free hosting instance sleeps.
 - The AI assistant is not connected yet. Fields that it fills (`summary` of an assessment, decisions with the source `ai_assistant`) are documented but stay empty; every routine request is routed to a manager with the reason `assistant_unavailable`.
 - The internal endpoint that triggers background jobs (`POST /internal/jobs/{name}/runs`) is excluded from the public specification on purpose; it is protected by a secret header and used only by the operator of the system.
 - There is no mock server. Instead, the backend integration tests run every documented workflow against a real database, and a contract test checks that the committed specification is identical to the one the running API serves.
