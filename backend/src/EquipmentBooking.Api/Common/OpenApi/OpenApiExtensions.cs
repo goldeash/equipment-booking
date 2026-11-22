@@ -32,7 +32,10 @@ public static class OpenApiExtensions
         app.MapScalarApiReference("/docs", options => options
             .WithTitle("Equipment Booking API")
             .WithOpenApiRoutePattern("/openapi/{documentName}.json")
-            .AddPreferredSecuritySchemes(ApiDocumentTransformer.BearerScheme))
+            .AddPreferredSecuritySchemes(ApiDocumentTransformer.BearerScheme)
+            .HideDeveloperTools()
+            .DisableAgent()
+            .DisableMcp())
             .AllowAnonymous();
         return app;
     }
