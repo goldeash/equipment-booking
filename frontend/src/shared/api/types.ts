@@ -1,4 +1,4 @@
-/** Types of the Equipment Booking API, matching the OpenAPI document in docs/api/openapi.json. */
+/** Types of the Equipment Booking API, matching the OpenAPI document in docs/api/schemas/openapi.json. */
 
 export type Role = 'employee' | 'manager' | 'administrator'
 
