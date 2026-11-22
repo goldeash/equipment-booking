@@ -162,7 +162,6 @@ public sealed class BookingService
             ?? throw new NotFoundException("Booking", id);
     }
 
-    /// <summary>Runs the action in a transaction and adds the conflicting dates to an overlap error.</summary>
     /// <summary>An item with an overdue loan stays blocked until it is returned, so no new dates can be booked.</summary>
     private async Task EnsureItemNotOverdueAsync(long itemId, CancellationToken cancellationToken)
     {
