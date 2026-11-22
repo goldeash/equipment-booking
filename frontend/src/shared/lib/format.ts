@@ -48,12 +48,14 @@ export const bookingStatusColors: Record<BookingStatus, string> = {
 
 export const itemStatusLabels: Record<ItemStatus, string> = {
   available: 'Available',
+  no_free_dates: 'No free dates',
   out_of_service: 'Out of service',
   retired: 'Retired',
 }
 
 export const itemStatusColors: Record<ItemStatus, string> = {
   available: 'teal',
+  no_free_dates: 'gray',
   out_of_service: 'orange',
   retired: 'gray',
 }

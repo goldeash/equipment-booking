@@ -1,15 +1,13 @@
 import { Badge, Card, Grid, Group, List, Skeleton, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import { useParams, useSearchParams } from 'react-router'
+import { CALENDAR_DAYS, useBookedPeriods } from '@/features/booking/bookedPeriods'
 import { BookingForm } from '@/features/booking/BookingForm'
 import { catalogueApi } from '@/shared/api/endpoints'
-import { conditionLabels, DATE_FORMAT, formatMoney, formatPeriod } from '@/shared/lib/format'
+import { conditionLabels, formatMoney, formatPeriod } from '@/shared/lib/format'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { QueryState } from '@/shared/ui/QueryState'
 import { ItemStatusBadge } from '@/shared/ui/StatusBadge'
-
-const CALENDAR_DAYS = 120
 
 /** Item card with description, condition, booked periods and the booking form (US-04, US-06). */
 export default function EquipmentPage() {
@@ -20,12 +18,7 @@ export default function EquipmentPage() {
   const initialRange: [string, string] | undefined =
     chosenFrom && chosenTo ? [chosenFrom, chosenTo] : undefined
   const item = useQuery({ queryKey: ['equipment', id], queryFn: () => catalogueApi.get(id) })
-  const from = dayjs().format(DATE_FORMAT)
-  const to = dayjs().add(CALENDAR_DAYS, 'day').format(DATE_FORMAT)
-  const periods = useQuery({
-    queryKey: ['equipment', id, 'booked-periods', from],
-    queryFn: () => catalogueApi.bookedPeriods(id, from, to),
-  })
+  const periods = useBookedPeriods(id)
 
   return (
     <QueryState
@@ -112,6 +105,11 @@ export default function EquipmentPage() {
                 </Title>
                 {equipment.status === 'retired' ? (
                   <Text c="dimmed">The item is retired and cannot be booked.</Text>
+                ) : equipment.status === 'no_free_dates' ? (
+                  <Text c="dimmed">
+                    This item has no free dates in the next {CALENDAR_DAYS} days. Choose another
+                    item in the catalogue.
+                  </Text>
                 ) : (
                   <BookingForm
                     equipmentItemId={equipment.id}

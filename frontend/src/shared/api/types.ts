@@ -5,7 +5,7 @@ export type Role = 'employee' | 'manager' | 'administrator'
 export type BookingStatus =
   'requested' | 'approved' | 'declined' | 'cancelled' | 'issued' | 'returned' | 'overdue'
 
-export type ItemStatus = 'available' | 'out_of_service' | 'retired'
+export type ItemStatus = 'available' | 'no_free_dates' | 'out_of_service' | 'retired'
 
 export type ConditionCode = 'new' | 'good' | 'fair' | 'damaged'
 
