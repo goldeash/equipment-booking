@@ -1,0 +1,164 @@
+# CI/CD pipeline
+
+Every change of the repository is checked, tested and packaged automatically; every change of `main` that passes all checks is deployed to production without manual steps.
+
+| | |
+|---|---|
+| Tool | GitHub Actions, workflows in [.github/workflows](../../.github/workflows) |
+| Main workflow | [ci-cd.yml](../../.github/workflows/ci-cd.yml): on every push to `main`, every pull request to `main` and on manual start |
+| Rollback workflow | [rollback.yml](../../.github/workflows/rollback.yml): manual start with the version to restore |
+| Artifact registry | GitHub Container Registry, image `ghcr.io/goldeash/equipment-booking` |
+| Hosting | Render web service running the container image, defined in [render.yaml](../../render.yaml); PostgreSQL on Neon |
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    trigger([push, pull request,<br/>manual start]) --> backend
+    trigger --> frontend
+    trigger --> docs
+
+    subgraph CI [Continuous integration, every run]
+        backend["Backend<br/>format check, build,<br/>OpenAPI check, unit and integration tests,<br/>coverage gate, vulnerability check,<br/>migrations bundle"]
+        frontend["Frontend<br/>ESLint, Prettier, type check,<br/>tests, build, npm audit"]
+        docs["API documentation<br/>Redocly lint,<br/>reference check"]
+    end
+
+    backend --> image
+    frontend --> image
+    docs --> image
+    image["Container image<br/>multi-stage Docker build,<br/>container smoke test"]
+
+    subgraph CD [Continuous deployment, main only]
+        push["Push image<br/>to GHCR"] --> migrate["Apply database<br/>migrations"] --> deploy["Deploy image<br/>on Render"] --> verify["Wait until the new<br/>version is healthy"]
+    end
+
+    image --> push
+```
+
+The three CI jobs run in parallel. The image is built only when all of them pass, and production is changed only when the image is built; a failing step stops the run and nothing is deployed.
+
+## What is automated and why
+
+| Job | Step | Why |
+|---|---|---|
+| Backend | `dotnet format --verify-no-changes` | Keeps one code style; the rules are in [.editorconfig](../../.editorconfig) |
+| Backend | `dotnet build` in Release | Compiles all projects; warnings are errors (`TreatWarningsAsErrors`), analyzers enforce the code style |
+| Backend | Compare `docs/api/schemas/openapi.json` with the build output | The build regenerates the OpenAPI document; a difference means the committed API documentation is outdated |
+| Backend | `dotnet test` with coverlet | Runs the domain, application and API integration tests; the integration tests use a separate PostgreSQL test database |
+| Backend | Test summary and coverage report | Number of tests per project and the coverage table appear in the job summary |
+| Backend | Coverage gate | Fails when the line coverage of the business logic (Domain and Application) is below 70% |
+| Backend | `dotnet list package --vulnerable --include-transitive` | Fails on NuGet packages with known vulnerabilities |
+| Backend | `dotnet ef migrations bundle` | Builds a self-contained executable with all database migrations, used by the deployment |
+| Frontend | `npm ci` | Installs exactly the versions of `package-lock.json` |
+| Frontend | ESLint, Prettier, `tsc` | Code quality, formatting and type safety |
+| Frontend | Vitest | Component and page tests; the summary shows the number of tests |
+| Frontend | `npm run build` | Production build of the single page application |
+| Frontend | `npm audit --audit-level=moderate` | Fails on npm packages with known vulnerabilities |
+| API documentation | Redocly CLI lint | Validates the OpenAPI document and its examples |
+| API documentation | Regenerate the Markdown reference | Fails when `docs/api/reference` does not match the OpenAPI document |
+| Container image | Docker Buildx, multi-stage [Dockerfile](../../Dockerfile) | Builds frontend and backend in separate stages and ships only the ASP.NET Core runtime with the published API and the built frontend |
+| Container image | Smoke test of the built image | Starts the container, checks that `/health/live` reports the commit SHA and that the web application is served; a container that does not start is never pushed |
+| Container image | Push to GitHub Container Registry (`main` only) | Publishes the tested image with the tags `sha-<commit>` and `latest` |
+| Deploy | Run the migrations bundle | Brings the production schema to the version of the code before the new image starts |
+| Deploy | Render deploy hook with the image tag | Starts the exact image of the commit on Render |
+| Deploy | Health check loop | Polls `/health/ready` until it reports the new version as healthy, otherwise the job fails |
+
+Dependencies are cached between runs: NuGet packages with `actions/cache`, npm packages with `actions/setup-node`, Docker layers with the GitHub Actions cache of Buildx.
+
+## Artifacts
+
+| Artifact | Produced by | Kept |
+|---|---|---|
+| Container image `ghcr.io/goldeash/equipment-booking:sha-<commit>` and `:latest` | Container image job, pushed for `main` | In GitHub Container Registry |
+| `migrations-bundle` (executable `efbundle`) | Backend job | 14 days, run artifact |
+| `backend-test-results` (TRX test reports, Cobertura coverage, HTML coverage report) | Backend job | 14 days, run artifact |
+| `frontend-dist` (static files of the SPA) | Frontend job | 14 days, run artifact |
+
+The image tag is the full commit SHA, and the running application reports the same value in the `version` field of `/health/live` and `/health/ready`, so every deployment can be traced to its commit.
+
+## Environments
+
+| Environment | Where | Database | Configuration |
+|---|---|---|---|
+| Development | Developer machine: `dotnet run` and `npm run dev` | `equipment_booking_dev` | `appsettings.Local.json` or environment variables (not committed) |
+| Test | GitHub Actions runner, backend job | `equipment_booking_test`, rebuilt by the integration tests on every run | Repository secrets |
+| Production | Render web service from the container image | `equipment_booking_prod` | Environment variables of the Render service and the GitHub environment `production` |
+
+The integration tests rebuild the schema of the test database, so backend jobs never run at the same time (`concurrency: test-database`). When several runs wait for the database, GitHub keeps only the newest one waiting and marks the older waiting run as cancelled. Deployments never overlap either (`concurrency: production`).
+
+## Configuration and secrets
+
+No secret is stored in the repository or in the workflow files. The workflows read them from GitHub Secrets; the running container reads its settings from the environment variables of the Render service.
+
+| Name | Stored in | Used for |
+|---|---|---|
+| `TEST_DB_OWNER_CONNECTION` | Repository secret | Owner connection of the test database: the integration tests rebuild the schema |
+| `TEST_DB_APP_CONNECTION` | Repository secret | Connection of the API login `eb_api` to the test database |
+| `PRODUCTION_DB_MIGRATION_CONNECTION` | Secret of the environment `production` | Owner connection of the production database for the migrations bundle |
+| `RENDER_DEPLOY_HOOK_URL` | Secret of the environment `production` | Deploy hook of the Render service |
+| `PRODUCTION_URL` | Repository variable | Public address, used for the health checks and shown on the deployment; the deploy job runs only when it is set |
+| `ConnectionStrings__Default` | Render environment variable | Connection of the API login `eb_api` (member of `app_write`, never the owner) |
+| `Jwt__SigningKey` | Render environment variable | Signing key of the access tokens, only used in production |
+| `Hosting__BehindProxy` | Render environment variable | `true`: client address and scheme come from the forwarded headers of the Render proxy |
+| `PORT` | Render environment variable | `8080`, the port the container listens on |
+
+The image itself sets `ASPNETCORE_HTTP_PORTS=8080` and `Hosting__Version` (the commit SHA), and runs as a non-root user. The package in GitHub Container Registry is public, so Render pulls the image without registry credentials.
+
+## Infrastructure as code
+
+The Render service is described in [render.yaml](../../render.yaml), a Render Blueprint: service type, container image, free plan, region Frankfurt (next to the Neon database), health check path `/health/live`, and the names of the environment variables. Values of secrets are marked `sync: false`, so they are entered once in the Render dashboard and never stored in the repository. Changes of the service configuration are made in this file and reviewed like code.
+
+## Deployment
+
+1. The migrations bundle applies pending migrations to the production database. Migrations run before the new image starts, so the new code always finds its schema.
+2. The deploy hook asks Render to run the image of the commit (`imgURL` parameter). Render starts the new container and checks the health check path `/health/live` set in `render.yaml`; the previous container keeps serving until the new one is healthy.
+3. The pipeline polls `/health/ready`, which also checks the database, until the `version` field equals the commit SHA. If this does not happen within 15 minutes, the job fails and the run is marked as failed.
+
+The free Render instance stops after 15 minutes without requests and starts again on the next request, which takes about a minute. The pipeline waits for that start.
+
+## Rollback
+
+Run the workflow **Rollback** (Actions, Rollback, Run workflow) with the full commit SHA of an earlier version. It signs in to the registry, checks that the image `sha-<commit>` exists, deploys it with the same deploy hook and waits until `/health/ready` reports that version.
+
+Database migrations are not reverted by a rollback: the earlier version runs on the current schema. A migration that would break the previous version (for example, removing a column the previous version still reads) is therefore split into two releases: first the code stops using the column, then a later migration removes it.
+
+## Quality gates and security
+
+- A run fails on any formatting or lint error, compiler warning, failed test, coverage below 70%, vulnerable package, invalid OpenAPI document or outdated generated documentation.
+- The image is published and deployed only after all checks of the same commit have passed and the container has started in the smoke test.
+- Secrets live only in GitHub Secrets and in the Render environment; jobs get only the permissions they need (`contents: read`, `packages: write` only for the image job).
+- Pull requests from forks get no secrets, so they run the checks without the database tests and never deploy.
+
+## Run the checks locally
+
+From the repository root, with the test database variables set as in the [README](../../README.md#tests):
+
+```bash
+cd backend
+dotnet format EquipmentBooking.slnx --verify-no-changes
+dotnet build EquipmentBooking.slnx --configuration Release
+dotnet test --solution EquipmentBooking.slnx --configuration Release --report-xunit-trx --coverlet --coverlet-output-format cobertura --coverlet-include "[EquipmentBooking.Domain]*" --coverlet-include "[EquipmentBooking.Application]*"
+```
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
+
+```bash
+npx @redocly/cli@2.82.0 lint
+node tools/openapi/generate-reference.mjs
+```
+
+## Limitations
+
+- Production runs on the free Render instance (512 MB memory, shared CPU), which sleeps after 15 minutes without requests; the first request after a pause takes about a minute.
+- The three databases are separate databases on one Neon branch and share the login roles of the branch (`eb_api`, `eb_readonly`).
+- There is no separate staging environment: pull requests are verified by the CI jobs, and production is the only deployed environment.
+- Branch protection rules are not used, because the project has a single developer who commits to `main`; the pipeline still blocks deployment of any commit that fails a check.

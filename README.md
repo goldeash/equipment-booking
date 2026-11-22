@@ -1,5 +1,7 @@
 # Equipment Booking
 
+[![CI/CD](https://github.com/goldeash/equipment-booking/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/goldeash/equipment-booking/actions/workflows/ci-cd.yml)
+
 Web-based equipment reservation and inventory management system with AI-assisted request handling. Employees find shared equipment and book it for date ranges, overlapping bookings are rejected, routine requests can be approved automatically and every other request goes to the department manager, administrators issue and receive items and keep the condition and maintenance history.
 
 Bachelor diploma project, European Humanities University, by Denis Ivanets.
@@ -25,10 +27,12 @@ Bachelor diploma project, European Humanities University, by Denis Ivanets.
 | Frontend | React 19, TypeScript, Vite, Mantine, TanStack Query, Zustand, react-hook-form, zod |
 | API documentation | OpenAPI 3.1 generated at build and validated with Redocly CLI (`docs/api/schemas/openapi.json`), interactive reference at `/docs`, guides, tutorial and Markdown reference in [docs/api](docs/api/README.md) |
 | Tests | xUnit v3, NSubstitute, Shouldly, coverlet; Vitest, Testing Library, MSW |
+| CI/CD and hosting | GitHub Actions, multi-stage Docker image in GitHub Container Registry, Render web service; see [docs/cicd](docs/cicd/README.md) |
 
 ## Repository structure
 
 ```
+.github/workflows/       CI/CD and rollback workflows
 backend/                 ASP.NET Core solution (EquipmentBooking.slnx)
   src/                   Domain, Application, Infrastructure, Api
   tests/                 Domain, Application and API integration tests
@@ -36,7 +40,9 @@ backend/                 ASP.NET Core solution (EquipmentBooking.slnx)
 frontend/                React single page application
 database/                DDL script generated from the migrations, login roles script, data dictionary query
 docs/                    Documentation: API, database, frontend, personal data
-tools/                   Generator of the Markdown API reference
+tools/                   Generator of the Markdown API reference, CI helper scripts
+Dockerfile               Production image: the API serves the built frontend
+render.yaml              Render Blueprint of the production service
 ```
 
 ## Run locally
@@ -125,6 +131,10 @@ npm test
 npm run lint
 ```
 
+## Deployment
+
+Every push to `main` runs the [CI/CD workflow](.github/workflows/ci-cd.yml): formatting and lint checks, build, unit and integration tests with a coverage gate, vulnerability checks and documentation checks. When they pass, the workflow builds the container image, publishes it to GitHub Container Registry, applies the database migrations and deploys the image to Render, then waits until the new version reports itself healthy. The production image serves the API and the built frontend from one origin. Pipeline, environments, secrets and rollback are described in [docs/cicd](docs/cicd/README.md).
+
 ## Documentation
 
 | Topic | Location |
@@ -132,5 +142,6 @@ npm run lint
 | Database: data dictionary, schema, integrity, roles, versioning, test data | [docs/database](docs/database/README.md) |
 | Frontend architecture, flows and tests | [docs/frontend](docs/frontend/README.md) |
 | API documentation: getting started, tutorial, guides, reference, specification | [docs/api](docs/api/README.md) |
+| CI/CD pipeline, environments, deployment and rollback | [docs/cicd](docs/cicd/README.md) |
 | Personal data and processors | [docs/legal/processors.md](docs/legal/processors.md) |
 | Third-party licences | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) |

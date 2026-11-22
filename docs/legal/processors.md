@@ -7,7 +7,7 @@ The system processes the names, work e-mail addresses, departments and roles of 
 | Processor | Purpose | Data | Status |
 |---|---|---|---|
 | Neon (PostgreSQL hosting, AWS region Europe Central 1, Frankfurt) | Storage of all application data | All personal data listed above | In use; the deploying organisation concludes a data processing agreement with the provider |
-| Application hosting provider | Running the API and the web application | Data in transit, application logs without personal data | Chosen at deployment |
+| Render (web service, region Frankfurt, EU Central) | Running the container with the API and the web application | Data in transit, application logs without personal data | In use; the deploying organisation concludes a data processing agreement with the provider |
 | E-mail service | Delivery of notification e-mails | Recipient address, notification text | Not connected; the outbox exists but no e-mail is sent |
 | Language model provider | Purpose check and search of the AI assistant | Request purpose text and catalogue data only, never the identity or history of the requester | Not connected; without it every request is routed to a manager |
 
