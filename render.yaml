@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: equipment-booking
+    runtime: image
+    image:
+      url: ghcr.io/goldeash/equipment-booking:latest
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health/live
+    autoDeploy: false
+    envVars:
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__SigningKey
+        sync: false
+      - key: Hosting__BehindProxy
+        value: "true"
+      - key: PORT
+        value: "8080"
