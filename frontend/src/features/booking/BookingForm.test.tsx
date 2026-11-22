@@ -62,6 +62,32 @@ describe('BookingForm', () => {
     expect(screen.getByText(/Already booked:/)).toBeInTheDocument()
   })
 
+  it('does not send a range that spans taken days', async () => {
+    let requests = 0
+    server.use(
+      http.post('http://localhost/api/v1/bookings', () => {
+        requests += 1
+        return HttpResponse.json({ id: 42 }, { status: 201 })
+      }),
+    )
+    const start = tomorrow.format('YYYY-MM-DD')
+    const end = tomorrow.add(4, 'day').format('YYYY-MM-DD')
+    const taken = tomorrow.add(2, 'day').format('YYYY-MM-DD')
+    renderWithProviders(
+      <BookingForm
+        equipmentItemId={7}
+        bookedPeriods={[{ startDate: taken, endDate: taken, kind: 'booking' }]}
+        initialRange={[start, end]}
+      />,
+    )
+
+    expect(
+      screen.getByText('The chosen dates include days when the item is not available.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request this item' })).toBeDisabled()
+    expect(requests).toBe(0)
+  })
+
   it('opens the booking after a successful request', async () => {
     server.use(
       http.post('http://localhost/api/v1/bookings', () =>

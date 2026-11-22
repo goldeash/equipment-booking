@@ -3,7 +3,6 @@ import { Alert, Button, Stack, Text, Textarea } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
@@ -12,6 +11,7 @@ import { bookingsApi } from '@/shared/api/endpoints'
 import type { BookedPeriod } from '@/shared/api/types'
 import { formatPeriod } from '@/shared/lib/format'
 import { notifySuccess } from '@/shared/lib/notify'
+import { isBlocked, overlapsBlocked, TAKEN_DAYS_MESSAGE } from './bookedPeriods'
 import { bookingSchema, PURPOSE_MAX, type BookingFormValues } from './bookingSchema'
 
 interface BookingFormProps {
@@ -20,13 +20,6 @@ interface BookingFormProps {
   /** Dates chosen in the catalogue filter, used as the initial value. */
   initialRange?: [string, string]
 }
-
-const isBlocked = (date: string, periods: BookedPeriod[]) =>
-  periods.some(
-    (period) =>
-      !dayjs(date).isBefore(period.startDate, 'day') &&
-      (period.endDate === null || !dayjs(date).isAfter(period.endDate, 'day')),
-  )
 
 /** Booking in four actions: item (already chosen), dates, purpose, confirm (NFR-08). */
 export function BookingForm({ equipmentItemId, bookedPeriods, initialRange }: BookingFormProps) {
@@ -68,10 +61,18 @@ export function BookingForm({ equipmentItemId, bookedPeriods, initialRange }: Bo
   })
 
   const purposeLength = useWatch({ control, name: 'purpose' }).length
+  const startDate = useWatch({ control, name: 'startDate' })
   const endDate = useWatch({ control, name: 'endDate' })
+  const spansTakenDays =
+    Boolean(startDate && endDate) && overlapsBlocked(startDate, endDate, bookedPeriods)
 
   return (
-    <form onSubmit={handleSubmit((values) => create.mutate(values))} noValidate>
+    <form
+      onSubmit={handleSubmit((values) => {
+        if (!spansTakenDays) create.mutate(values)
+      })}
+      noValidate
+    >
       <Stack>
         <Controller
           control={control}
@@ -89,7 +90,11 @@ export function BookingForm({ equipmentItemId, bookedPeriods, initialRange }: Bo
                 field.onChange(start ?? '')
                 setValue('endDate', end ?? '')
               }}
-              error={errors.startDate?.message ?? errors.endDate?.message}
+              error={
+                spansTakenDays
+                  ? TAKEN_DAYS_MESSAGE
+                  : (errors.startDate?.message ?? errors.endDate?.message)
+              }
               required
             />
           )}
@@ -113,7 +118,7 @@ export function BookingForm({ equipmentItemId, bookedPeriods, initialRange }: Bo
         <Alert variant="light" color="blue" icon={<IconInfoCircle size={18} />}>
           Do not enter personal data such as names or health information in the purpose.
         </Alert>
-        <Button type="submit" loading={create.isPending}>
+        <Button type="submit" loading={create.isPending} disabled={spansTakenDays}>
           Request this item
         </Button>
       </Stack>

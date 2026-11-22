@@ -17,6 +17,13 @@ import { notifyError, notifySuccess } from '@/shared/lib/notify'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { QueryState } from '@/shared/ui/QueryState'
 import { BookingStatusBadge } from '@/shared/ui/StatusBadge'
+import {
+  isBlocked,
+  overlapsBlocked,
+  TAKEN_DAYS_MESSAGE,
+  useBookedPeriods,
+  withoutOwnBooking,
+} from './bookedPeriods'
 import { DecisionText } from './DecisionText'
 
 /** Details of one booking with change of dates and cancellation (US-08). */
@@ -163,6 +170,11 @@ interface ChangeDatesModalProps {
 
 function ChangeDatesModal({ booking, opened, onClose, onChanged }: ChangeDatesModalProps) {
   const [dates, setDates] = useState<DatesRangeValue<string>>([booking.startDate, booking.endDate])
+  const periods = useBookedPeriods(booking.item.id)
+  const takenPeriods = withoutOwnBooking(periods.data ?? [], booking)
+  const start = toApiDate(dates[0])
+  const end = toApiDate(dates[1])
+  const spansTakenDays = start !== null && end !== null && overlapsBlocked(start, end, takenPeriods)
   const change = useMutation({
     mutationFn: () =>
       bookingsApi.changeDates(booking.id, toApiDate(dates[0]) ?? '', toApiDate(dates[1]) ?? ''),
@@ -184,11 +196,13 @@ function ChangeDatesModal({ booking, opened, onClose, onChanged }: ChangeDatesMo
           type="range"
           label="New dates"
           minDate={new Date()}
+          excludeDate={(date) => isBlocked(date, takenPeriods)}
           value={dates}
           onChange={setDates}
+          error={spansTakenDays ? TAKEN_DAYS_MESSAGE : undefined}
         />
         <Button
-          disabled={!dates[0] || !dates[1]}
+          disabled={!dates[0] || !dates[1] || periods.isPending || spansTakenDays}
           loading={change.isPending}
           onClick={() => change.mutate()}
         >
