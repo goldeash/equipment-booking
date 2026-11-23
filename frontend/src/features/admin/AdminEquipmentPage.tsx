@@ -2,7 +2,9 @@ import {
   ActionIcon,
   Button,
   Group,
+  LoadingOverlay,
   Menu,
+  Modal,
   Pagination,
   Stack,
   Switch,
@@ -33,6 +35,8 @@ export default function AdminEquipmentPage() {
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<EquipmentDetails | null>(null)
   const [maintenanceItem, setMaintenanceItem] = useState<EquipmentListItem | null>(null)
+  const [retiring, setRetiring] = useState<EquipmentListItem | null>(null)
+  const [loadingItem, setLoadingItem] = useState(false)
   const [formOpened, form] = useDisclosure()
   const params = {
     q: debouncedSearch.trim() || undefined,
@@ -57,11 +61,14 @@ export default function AdminEquipmentPage() {
   })
 
   const openEdit = async (id: number) => {
+    setLoadingItem(true)
     try {
       setEditing(await catalogueApi.get(id))
       form.open()
     } catch (error) {
       notifyError(error, 'Could not load the item')
+    } finally {
+      setLoadingItem(false)
     }
   }
 
@@ -109,7 +116,8 @@ export default function AdminEquipmentPage() {
         emptyMessage="No items found."
       >
         {(data) => (
-          <Stack>
+          <Stack pos="relative">
+            <LoadingOverlay visible={loadingItem} />
             <Table.ScrollContainer minWidth={760}>
               <Table striped highlightOnHover>
                 <Table.Thead>
@@ -157,7 +165,7 @@ export default function AdminEquipmentPage() {
                             <Menu.Item
                               color="red"
                               disabled={item.status === 'retired'}
-                              onClick={() => retire.mutate(item.id)}
+                              onClick={() => setRetiring(item)}
                             >
                               Retire
                             </Menu.Item>
@@ -181,6 +189,28 @@ export default function AdminEquipmentPage() {
         )}
       </QueryState>
       <EquipmentFormModal item={editing} opened={formOpened} onClose={form.close} />
+      <Modal opened={retiring !== null} onClose={() => setRetiring(null)} title="Retire the item">
+        <Stack>
+          <Text size="sm">
+            {retiring?.name} ({retiring?.inventoryNumber}) will no longer be offered in the
+            catalogue. Its history is kept. Retirement cannot be undone.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setRetiring(null)}>
+              Keep the item
+            </Button>
+            <Button
+              color="red"
+              loading={retire.isPending}
+              onClick={() => {
+                if (retiring) retire.mutate(retiring.id, { onSettled: () => setRetiring(null) })
+              }}
+            >
+              Retire
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       {maintenanceItem && (
         <MaintenanceModal item={maintenanceItem} onClose={() => setMaintenanceItem(null)} />
       )}
