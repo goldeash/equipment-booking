@@ -1,4 +1,4 @@
-import { Badge, Card, Grid, Group, List, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Badge, Button, Card, Grid, Group, List, Skeleton, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router'
 import { CALENDAR_DAYS, useBookedPeriods } from '@/features/booking/bookedPeriods'
@@ -73,6 +73,15 @@ export default function EquipmentPage() {
                   </Title>
                   {periods.isPending ? (
                     <Skeleton height={60} />
+                  ) : periods.isError ? (
+                    <Group gap="xs">
+                      <Text size="sm" c="red">
+                        Could not load the booked periods.
+                      </Text>
+                      <Button size="xs" variant="light" onClick={() => void periods.refetch()}>
+                        Try again
+                      </Button>
+                    </Group>
                   ) : (periods.data ?? []).length === 0 ? (
                     <Text size="sm" c="dimmed">
                       The item is free on all days.
@@ -105,6 +114,8 @@ export default function EquipmentPage() {
                 </Title>
                 {equipment.status === 'retired' ? (
                   <Text c="dimmed">The item is retired and cannot be booked.</Text>
+                ) : periods.isError ? (
+                  <Text c="dimmed">The booking form needs the booked periods of the item.</Text>
                 ) : equipment.status === 'no_free_dates' ? (
                   <Text c="dimmed">
                     This item has no free dates in the next {CALENDAR_DAYS} days. Choose another

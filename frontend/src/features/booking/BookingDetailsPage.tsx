@@ -199,10 +199,18 @@ function ChangeDatesModal({ booking, opened, onClose, onChanged }: ChangeDatesMo
           excludeDate={(date) => isBlocked(date, takenPeriods)}
           value={dates}
           onChange={setDates}
-          error={spansTakenDays ? TAKEN_DAYS_MESSAGE : undefined}
+          error={
+            periods.isError
+              ? 'Could not load the booked periods. Close and open the dialog again.'
+              : spansTakenDays
+                ? TAKEN_DAYS_MESSAGE
+                : undefined
+          }
         />
         <Button
-          disabled={!dates[0] || !dates[1] || periods.isPending || spansTakenDays}
+          disabled={
+            !dates[0] || !dates[1] || periods.isPending || periods.isError || spansTakenDays
+          }
           loading={change.isPending}
           onClick={() => change.mutate()}
         >
