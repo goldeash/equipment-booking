@@ -69,7 +69,11 @@ export default function NotificationsPage() {
               <Card
                 key={notification.id}
                 withBorder
-                bg={notification.readAt ? undefined : 'blue.0'}
+                bg={
+                  notification.readAt
+                    ? undefined
+                    : 'light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5))'
+                }
               >
                 <Group justify="space-between" align="flex-start" wrap="nowrap">
                   <Stack gap={2}>

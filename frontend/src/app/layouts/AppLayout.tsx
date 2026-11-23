@@ -21,6 +21,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { PrivacyNoticeModal } from '@/features/auth/PrivacyNoticeModal'
 import { signOut, useAuthStore } from '@/features/auth/authStore'
+import { ColorSchemeToggle } from '@/shared/ui/ColorSchemeToggle'
 import { notificationsApi } from '@/shared/api/endpoints'
 import { navigationItems } from '../navigation'
 
@@ -76,6 +77,7 @@ export function AppLayout() {
             </Text>
           </Group>
           <Group gap="xs" wrap="nowrap">
+            <ColorSchemeToggle />
             <Indicator
               label={unread.data?.count}
               size={18}
