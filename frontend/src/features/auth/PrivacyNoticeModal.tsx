@@ -1,6 +1,7 @@
 import { Button, Modal, Stack } from '@mantine/core'
 import { useMutation } from '@tanstack/react-query'
 import { authApi } from '@/shared/api/endpoints'
+import { notifyError } from '@/shared/lib/notify'
 import { PrivacyNoticeText } from '@/pages/privacy/PrivacyNoticeText'
 import { useAuthStore } from './authStore'
 
@@ -11,6 +12,7 @@ export function PrivacyNoticeModal() {
   const acknowledge = useMutation({
     mutationFn: authApi.acknowledgePrivacyNotice,
     onSuccess: setUser,
+    onError: (error) => notifyError(error, 'Could not save the acknowledgement'),
   })
 
   const opened = user !== null && !user.privacyNoticeAcknowledged
