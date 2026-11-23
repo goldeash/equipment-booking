@@ -179,7 +179,8 @@ export default function CataloguePage() {
         {(data) => (
           <Stack>
             <Text size="sm" c="dimmed">
-              {data.totalCount} items{hasRange ? ' free on the selected dates' : ''}
+              {data.totalCount} {data.totalCount === 1 ? 'item' : 'items'}
+              {hasRange ? ' free on the selected dates' : ''}
             </Text>
             {isMobile ? (
               <ItemCards items={data.items} itemLink={itemLink} />
