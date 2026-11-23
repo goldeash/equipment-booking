@@ -17,6 +17,8 @@ TestResults/
 coverage/
 coverage-report/
 test-results/
+playwright-report/
+e2e-results/
 artifacts/
 *.coverage
 *.coveragexml
