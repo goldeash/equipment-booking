@@ -44,7 +44,7 @@ flowchart TB
 
 ## Routes
 
-Every page is loaded on demand. All routes except sign in require a session; the role column lists who may open a page, and the navigation shows each user only the pages of the own role.
+Every page after sign in is loaded on demand. All routes except sign in require a session; the role column lists who may open a page, and the navigation shows each user only the pages of the own role.
 
 | Route | Page | Roles | Main API calls |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Every page is loaded on demand. All routes except sign in require a session; the
 | `/bookings` | My bookings | employee, manager, administrator | `GET /me/bookings` |
 | `/bookings/:id` | Booking details, change of dates, cancellation | employee, manager, administrator | `GET /bookings/{id}`, `PATCH /bookings/{id}`, `POST /bookings/{id}/cancellation` |
 | `/notifications` | Notifications | employee, manager, administrator | `GET /me/notifications`, `PUT /me/notifications/{id}/read-state` |
-| `/privacy` | Privacy notice | employee, manager, administrator | `PUT /me/privacy-notice-acknowledgement` |
+| `/privacy` | Privacy notice | employee, manager, administrator | none, the text is part of the application |
 | `/approval-queue` | Approval queue of the department | manager | `GET /approval-queue` |
 | `/approval-queue/:id` | Decision on a routed request with return history | manager | `GET /bookings/{id}`, `GET /bookings/{id}/requester-history`, `POST /bookings/{id}/decisions` |
 | `/loans` | Loans to issue, on loan and overdue; issue and return | administrator | `GET /loans`, `POST /bookings/{id}/loan`, `PUT /bookings/{id}/loan/return` |
@@ -70,9 +70,11 @@ Every page is loaded on demand. All routes except sign in require a session; the
 - Component based architecture with a feature based folder structure; pages compose feature components, components never call `fetch` directly.
 - Server state with TanStack Query (caching, loading and error states, invalidation after mutations); global client state with Zustand (session: user and access token); local state with React state and react-hook-form.
 - Forms use react-hook-form with zod schemas; server validation errors (`errors` in problem details) are shown next to the fields.
+- At the first sign in the layout shows the privacy notice as a dialog that the user acknowledges (`PUT /me/privacy-notice-acknowledgement`); later it is available at `/privacy`.
 - Every route except sign in is protected by `RequireAuth`; administrator and manager pages also by `RequireRole`. Pages are code split with lazy routes.
-- Errors: the router error boundary shows the 404, 403 and 500 pages; failed queries show an alert with retry; failed mutations show a toast; `401` triggers one token refresh and then sign out.
+- Errors: the router error boundary shows the 404, 403 and 500 pages; a `404` or `403` from the API on a detail page shows "Not found" or "Access denied" without retry, other failed queries show an alert with retry; failed mutations show a toast; `401` triggers one token refresh and then sign out. Irreversible actions such as retiring an item ask for confirmation.
 - Loading: skeletons for every list and detail.
+- Styles: Mantine theme tokens and style props, the Mantine PostCSS preset and one global stylesheet (`src/styles/global.css`) for the focus outline; no CSS files per component and no ad hoc inline styles.
 - Responsive: Mantine grid and AppShell; the navigation collapses into a burger menu and the catalogue switches from a table to cards on small screens.
 - Themes: light and dark theme; the first visit follows the operating system setting, the switch in the header keeps the choice in the browser, and a small script in `index.html` applies it before the first paint.
 - Accessibility: semantic Mantine components, labelled controls and icon buttons (`aria-label`), keyboard navigation of menus, dialogs and date pickers, visible focus outline, colour is never the only carrier of information (every status badge has a text label).
@@ -96,6 +98,23 @@ const booking = await bookingsApi.create({ equipmentItemId: 46, startDate: '2026
 | Bookings | `POST /bookings`, `GET /me/bookings`, `GET /bookings/{id}`, `PATCH /bookings/{id}`, `POST /bookings/{id}/cancellation` |
 | Manager | `GET /approval-queue`, `POST /bookings/{id}/decisions`, `GET /bookings/{id}/requester-history` |
 | Administrator | `GET /loans`, `POST /bookings/{id}/loan`, `PUT /bookings/{id}/loan/return`, equipment, categories, users, settings, maintenance records, decision log |
+
+Errors arrive as problem details and are shown to the user by `detail`; the client branches on `code`. For example, a request for dates that are already taken:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "The item is already booked for some of the selected dates.",
+  "instance": "/api/v1/bookings",
+  "code": "booking.overlap",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "conflictingPeriods": [{ "startDate": "2026-11-20", "endDate": "2026-11-21" }]
+}
+```
+
+The booking form shows `detail` under the date field and lists `conflictingPeriods` as "Already booked".
 
 The full specification is `docs/api/schemas/openapi.json` and the API documentation with guides and reference is in [docs/api](../api/README.md); the interactive reference is served by the API at `/docs`.
 
@@ -144,6 +163,7 @@ npm run test:coverage
 | `shared/lib/format.test.ts` | Unit: formatting helpers |
 | `features/booking/bookedPeriods.test.ts` | Unit: taken days, ranges that span taken periods, the booking's own period |
 | `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, no request for a range over taken days, navigation after success |
+| `shared/ui/QueryState.test.tsx` | Unit: not found and access denied without retry, retry for server errors |
 | `features/catalogue/CataloguePage.test.tsx` | Integration with MSW: list with statuses including items without free dates, keyword sent to the API and filtered result |
 
 Quality checks: `npm run lint` (ESLint with typescript-eslint and React hooks rules), `npm run format:check` (Prettier), `npm run typecheck`.
