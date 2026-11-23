@@ -42,6 +42,29 @@ flowchart TB
 | `shared/api` | Typed `fetch` client, endpoint functions and API types |
 | `shared/ui`, `shared/lib` | Reusable components and helpers |
 
+## Routes
+
+Every page is loaded on demand. All routes except sign in require a session; the role column lists who may open a page, and the navigation shows each user only the pages of the own role.
+
+| Route | Page | Roles | Main API calls |
+|---|---|---|---|
+| `/sign-in` | Sign in | everyone | `POST /auth/sessions` |
+| `/` | Equipment catalogue with search, filters and sorting | employee, manager, administrator | `GET /equipment`, reference lists |
+| `/equipment/:id` | Item card with booked periods and booking form | employee, manager, administrator | `GET /equipment/{id}`, `GET /equipment/{id}/booked-periods`, `POST /bookings` |
+| `/bookings` | My bookings | employee, manager, administrator | `GET /me/bookings` |
+| `/bookings/:id` | Booking details, change of dates, cancellation | employee, manager, administrator | `GET /bookings/{id}`, `PATCH /bookings/{id}`, `POST /bookings/{id}/cancellation` |
+| `/notifications` | Notifications | employee, manager, administrator | `GET /me/notifications`, `PUT /me/notifications/{id}/read-state` |
+| `/privacy` | Privacy notice | employee, manager, administrator | `PUT /me/privacy-notice-acknowledgement` |
+| `/approval-queue` | Approval queue of the department | manager | `GET /approval-queue` |
+| `/approval-queue/:id` | Decision on a routed request with return history | manager | `GET /bookings/{id}`, `GET /bookings/{id}/requester-history`, `POST /bookings/{id}/decisions` |
+| `/loans` | Loans to issue, on loan and overdue; issue and return | administrator | `GET /loans`, `POST /bookings/{id}/loan`, `PUT /bookings/{id}/loan/return` |
+| `/admin/equipment` | Equipment, maintenance and item history | administrator | `/equipment`, `/equipment/{id}/maintenance-records`, `/equipment/{id}/history` |
+| `/admin/categories` | Categories | administrator | `/categories` |
+| `/admin/users` | Users and roles | administrator | `/users` |
+| `/admin/decision-log` | Decision log of the approval route | administrator | `GET /approval-assessments` |
+| `/admin/settings` | Approval and retention settings | administrator | `GET /settings/approval`, `PUT /settings/approval` |
+| any other path | Not found page | employee, manager, administrator | |
+
 ## Approach
 
 - Component based architecture with a feature based folder structure; pages compose feature components, components never call `fetch` directly.
@@ -51,7 +74,8 @@ flowchart TB
 - Errors: the router error boundary shows the 404, 403 and 500 pages; failed queries show an alert with retry; failed mutations show a toast; `401` triggers one token refresh and then sign out.
 - Loading: skeletons for every list and detail.
 - Responsive: Mantine grid and AppShell; the navigation collapses into a burger menu and the catalogue switches from a table to cards on small screens.
-- Accessibility: semantic Mantine components, labelled controls and icon buttons, visible focus outline, colour is never the only carrier of information.
+- Themes: light and dark theme; the first visit follows the operating system setting, the switch in the header keeps the choice in the browser, and a small script in `index.html` applies it before the first paint.
+- Accessibility: semantic Mantine components, labelled controls and icon buttons (`aria-label`), keyboard navigation of menus, dialogs and date pickers, visible focus outline, colour is never the only carrier of information (every status badge has a text label).
 
 ## API usage
 
@@ -118,6 +142,8 @@ npm run test:coverage
 | `features/auth/auth.test.tsx` | Unit: role guard, single flight token refresh, sign out on rejected refresh |
 | `features/booking/bookingSchema.test.ts` | Unit: booking form validation rules |
 | `shared/lib/format.test.ts` | Unit: formatting helpers |
-| `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, navigation after success |
+| `features/booking/bookedPeriods.test.ts` | Unit: taken days, ranges that span taken periods, the booking's own period |
+| `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, no request for a range over taken days, navigation after success |
+| `features/catalogue/CataloguePage.test.tsx` | Integration with MSW: list with statuses including items without free dates, keyword sent to the API and filtered result |
 
 Quality checks: `npm run lint` (ESLint with typescript-eslint and React hooks rules), `npm run format:check` (Prettier), `npm run typecheck`.
