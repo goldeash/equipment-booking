@@ -47,6 +47,7 @@ The project uses only free and open source packages. Exact versions are pinned i
 | zod | 4.6.7 | MIT |
 | zustand | 5.1.0 | MIT |
 | @eslint/js | 10.0.1 | MIT |
+| @playwright/test | 1.65.1 | Apache-2.0 |
 | @testing-library/jest-dom | 7.0.1 | MIT |
 | @testing-library/react | 16.3.3 | MIT |
 | @testing-library/user-event | 14.6.9 | MIT |

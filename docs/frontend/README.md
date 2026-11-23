@@ -146,6 +146,7 @@ flowchart LR
 | react-hook-form and zod | Controlled forms with declarative validation that mirrors the API rules |
 | Own `fetch` client | Central place for tokens, refresh and error normalisation without an extra HTTP dependency |
 | Vitest, Testing Library, MSW | Unit tests and integration tests of components against a mocked API |
+| Playwright | End-to-end tests of the built application in a real browser, on a desktop and a mobile viewport |
 
 ## Tests
 
@@ -165,5 +166,19 @@ npm run test:coverage
 | `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, no request for a range over taken days, navigation after success |
 | `shared/ui/QueryState.test.tsx` | Unit: not found and access denied without retry, retry for server errors |
 | `features/catalogue/CataloguePage.test.tsx` | Integration with MSW: list with statuses including items without free dates, keyword sent to the API and filtered result |
+
+End-to-end tests run the production build (`vite build` and `vite preview`) in Chromium with a desktop and a mobile (Pixel 7) viewport. The API is answered inside the browser by `e2e/support/mockApi.ts`, so the tests need no backend, no database and no secrets, and never change real data. The first run downloads the browser:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+| End-to-end test | Scenario |
+|---|---|
+| `e2e/sign-in-and-search.spec.ts` | Opening the application redirects to sign in; a wrong password shows the error; sign in, the catalogue lists the items, a keyword search narrows the list, the item card opens |
+| `e2e/request-equipment.spec.ts` | Sign in, open an item with dates chosen in the catalogue, an empty purpose is rejected without a request, the request is sent with the chosen dates and purpose, the booking page shows the request with the status Requested |
+
+The HTML report is written to `playwright-report`; in CI it is kept as the run artifact `playwright-report`, with screenshots and traces of failed tests.
 
 Quality checks: `npm run lint` (ESLint with typescript-eslint and React hooks rules), `npm run format:check` (Prettier), `npm run typecheck`.

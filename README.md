@@ -47,6 +47,16 @@ Dockerfile               Production image: the API serves the built frontend
 render.yaml              Render Blueprint of the production service
 ```
 
+## Diploma criteria
+
+| Criterion | Implementation | Documentation and evidence |
+|---|---|---|
+| Database | Migrations and SQL rules in `backend/src/EquipmentBooking.Infrastructure/Persistence`, DDL script and login roles in `database/` | [docs/database](docs/database/README.md): data dictionary, logical schema, integrity and transactions, roles, versioning, test data |
+| Back-end | `backend/`: ASP.NET Core API in layers Domain, Application, Infrastructure, Api; tests in `backend/tests` | Coverage of the business logic in every CI run (minimum 70%), deployed API at https://equipment-booking-56wo.onrender.com |
+| API documentation | OpenAPI 3.1 generated from the code: `docs/api/schemas/openapi.json` | [docs/api](docs/api/README.md): getting started, tutorial, guides, reference; interactive reference at https://equipment-booking-56wo.onrender.com/docs |
+| Front-end | `frontend/`: React single page application; unit and integration tests next to the code, end-to-end tests in `frontend/e2e` | [docs/frontend](docs/frontend/README.md): architecture, routes, user flows, technology choices, tests |
+| CI/CD | [.github/workflows](.github/workflows), [Dockerfile](Dockerfile), [render.yaml](render.yaml) | [docs/cicd](docs/cicd/README.md): pipeline, artifacts, environments, deployment, rollback; runs in the Actions tab |
+
 ## Run locally
 
 Prerequisites: .NET SDK 10, Node.js 24 or later, PostgreSQL 17 or later with `psql`.
@@ -125,12 +135,14 @@ The integration tests need a separate PostgreSQL test database given by `EB_TEST
 dotnet test --solution backend/EquipmentBooking.slnx --coverlet --coverlet-output-format cobertura --coverlet-include "[EquipmentBooking.Domain]*" --coverlet-include "[EquipmentBooking.Application]*"
 ```
 
-Frontend:
+Frontend unit and integration tests, lint, and end-to-end tests in a real browser (the first run downloads Chromium):
 
 ```bash
 cd frontend
 npm test
 npm run lint
+npx playwright install chromium
+npm run test:e2e
 ```
 
 ## Deployment

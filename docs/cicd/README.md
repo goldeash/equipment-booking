@@ -21,7 +21,7 @@ flowchart LR
 
     subgraph CI [Continuous integration, every run]
         backend["Backend<br/>format check, build,<br/>OpenAPI check, unit and integration tests,<br/>coverage gate, vulnerability check,<br/>migrations bundle"]
-        frontend["Frontend<br/>ESLint, Prettier, type check,<br/>tests, build, npm audit"]
+        frontend["Frontend<br/>ESLint, Prettier, type check,<br/>tests, build, e2e tests, npm audit"]
         docs["API documentation<br/>Redocly lint,<br/>reference check"]
     end
 
@@ -54,6 +54,7 @@ The three CI jobs run in parallel. The image is built only when all of them pass
 | Frontend | `npm ci` | Installs exactly the versions of `package-lock.json` |
 | Frontend | ESLint, Prettier, `tsc` | Code quality, formatting and type safety |
 | Frontend | Vitest | Component and page tests; the summary shows the number of tests |
+| Frontend | Playwright | End-to-end tests of the production build in Chromium on a desktop and a mobile viewport; the summary shows the number of tests, the HTML report is kept as an artifact |
 | Frontend | `npm run build` | Production build of the single page application |
 | Frontend | `npm audit --audit-level=moderate` | Fails on npm packages with known vulnerabilities |
 | API documentation | Redocly CLI lint | Validates the OpenAPI document and its examples |
@@ -75,6 +76,7 @@ Dependencies are cached between runs: NuGet packages with `actions/cache`, npm p
 | `migrations-bundle` (executable `efbundle`) | Backend job | 14 days, run artifact |
 | `backend-test-results` (TRX test reports, Cobertura coverage, HTML coverage report) | Backend job | 14 days, run artifact |
 | `frontend-dist` (static files of the SPA) | Frontend job | 14 days, run artifact |
+| `playwright-report` (HTML report, JUnit results, screenshots and traces of failed tests) | Frontend job | 14 days, run artifact |
 
 The image tag is the full commit SHA, and the running application reports the same value in the `version` field of `/health/live` and `/health/ready`, so every deployment can be traced to its commit.
 
