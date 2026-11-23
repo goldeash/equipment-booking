@@ -1,7 +1,7 @@
 import { Alert, Button, Skeleton, Stack, Text } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
-import { getErrorMessage } from '@/shared/api/apiError'
+import { getErrorMessage, isApiError } from '@/shared/api/apiError'
 
 interface QueryStateProps<T> {
   data: T | undefined
@@ -35,16 +35,24 @@ export function QueryState<T>({
     )
   }
   if (error || data === undefined) {
+    const status = isApiError(error) ? error.status : undefined
+    const final = status === 404 || status === 403
     return (
       <Alert
-        color="red"
+        color={final ? 'orange' : 'red'}
         icon={<IconAlertCircle size={18} />}
-        title="Could not load the data"
+        title={
+          status === 404
+            ? 'Not found'
+            : status === 403
+              ? 'Access denied'
+              : 'Could not load the data'
+        }
         role="alert"
       >
         <Stack gap="xs" align="flex-start">
           <Text size="sm">{getErrorMessage(error)}</Text>
-          {onRetry && (
+          {onRetry && !final && (
             <Button size="xs" variant="light" color="red" onClick={onRetry}>
               Try again
             </Button>
