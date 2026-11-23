@@ -9,7 +9,7 @@ import {
 
 export function BookingStatusBadge({ status }: { status: BookingStatus }) {
   return (
-    <Badge color={bookingStatusColors[status]} variant="light">
+    <Badge color={bookingStatusColors[status]} variant="light" flex="none" miw="max-content">
       {bookingStatusLabels[status]}
     </Badge>
   )
@@ -17,7 +17,7 @@ export function BookingStatusBadge({ status }: { status: BookingStatus }) {
 
 export function ItemStatusBadge({ status }: { status: ItemStatus }) {
   return (
-    <Badge color={itemStatusColors[status]} variant="light">
+    <Badge color={itemStatusColors[status]} variant="light" flex="none" miw="max-content">
       {itemStatusLabels[status]}
     </Badge>
   )
