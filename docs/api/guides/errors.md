@@ -64,6 +64,7 @@ Validation error example:
 | `422` | A business rule does not allow the action now | Show `detail`; the action may become possible later (for example after the return of an item) |
 | `429` | Too many requests | Wait up to a minute, then retry once ([rate limits](rate-limits.md)) |
 | `500` | Unexpected server error | Retry later; report the `traceId` if it persists |
+| `503` | A service the request needs is unavailable (the language model of the assistant) | Retry after a minute; use the catalogue search meanwhile |
 
 ## Error codes
 
@@ -102,6 +103,7 @@ Validation error example:
 | `user.self_change_not_allowed` | 422 | An administrator tried to deactivate the own account or remove the own administrator role | Ask another administrator |
 | `request.rate_limited` | 429 | The request limit of the client address was exceeded | Wait up to a minute, then retry once |
 | `server.unexpected` | 500 | Unexpected error, logged with the `traceId` | Retry later; report the `traceId` |
+| `assistant.unavailable` | 503 | No language model is configured, or every model failed, timed out or was rate limited | Retry after a minute or use the catalogue search |
 
 Codes marked "reported as `validation.failed`" are domain rules that the request validation already enforces with the same limits, so a client receives `400 validation.failed` with a message for the field instead. The domain keeps them as a second line of defence; the specification lists them only in the enumeration of `code`, not as responses of an operation.
 

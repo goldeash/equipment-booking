@@ -69,6 +69,6 @@ The build writes `docs/api/schemas/openapi.json`, the lint uses `redocly.yaml` i
 ### Known gaps and limitations
 
 - The server entry of the specification is relative (`/`), so the document describes the host that serves it: https://equipment-booking-56wo.onrender.com in production, http://localhost:5186 locally. The first request after 15 minutes without traffic takes up to a minute, because the free hosting instance sleeps.
-- The AI assistant is not connected yet. Fields that it fills (`summary` of an assessment, decisions with the source `ai_assistant`) are documented but stay empty; every routine request is routed to a manager with the reason `assistant_unavailable`.
+- The AI features depend on an external language model provider. Without it, or when its free tier limits are reached, `POST /api/v1/assistant/replies` answers `503 assistant.unavailable` and routine requests are routed to a manager with the reason `assistant_unavailable`; see [docs/assistant](../assistant/README.md).
 - The internal endpoint that triggers background jobs (`POST /internal/jobs/{name}/runs`) is excluded from the public specification on purpose; it is protected by a secret header and used only by the operator of the system.
 - There is no mock server. Instead, the backend integration tests run every documented workflow against a real database, and a contract test checks that the committed specification is identical to the one the running API serves.

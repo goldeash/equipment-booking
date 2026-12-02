@@ -2,6 +2,18 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.2.0 (2026-12-02)
+
+### Endpoints
+
+- `POST /api/v1/assistant/replies`: AI assistant that finds equipment from a request in ordinary language. It calls read only catalogue tools and returns the reply with the items it looked up and the searched dates. Limited to 10 messages per minute and user.
+- `GET /api/v1/assistant/metrics`: usage metrics of the assistant for administrators.
+
+### Behaviour
+
+- The purpose check of the approval route uses a language model when one is configured: a routine request for a low value item whose purpose matches the usage guidelines of the category is approved automatically (decision source `ai_assistant`); otherwise it is routed to the manager with the reason `purpose_not_confirmed`. Without a model, or when the model is unavailable, the reason stays `assistant_unavailable`.
+- New error code `assistant.unavailable` with HTTP status 503.
+
 ## 1.1.0 (2026-11-22)
 
 ### Behaviour

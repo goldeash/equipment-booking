@@ -168,6 +168,154 @@ Example:
 }
 ```
 
+## AssistantItemReference
+
+Catalogue item that the assistant looked up while answering, shown as a link next to the reply.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| id | integer (int64) | yes | Identifier of the item. |
+| inventoryNumber | string | yes | Inventory number. |
+| name | string | yes | Name of the item. |
+| categoryName | string | yes | Category of the item. |
+
+Example:
+
+```json
+{
+  "id": 46,
+  "inventoryNumber": "EQ-CAM-003",
+  "name": "Canon EOS R50",
+  "categoryName": "Cameras"
+}
+```
+
+## AssistantMessage
+
+One message of the conversation with the assistant.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| role | string | yes | user for messages of the employee, assistant for earlier replies of the assistant. Allowed values: `user`, `assistant`. |
+| content | string | yes | Text of the message: up to 1000 characters for the user, up to 4000 for the assistant. |
+
+Example:
+
+```json
+{
+  "role": "user",
+  "content": "I need a camera for a customer interview from 1 to 3 December"
+}
+```
+
+## AssistantMetricsResponse
+
+Usage of the assistant since the start of the running API instance.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| since | string (date-time) | yes | Start of the counting (start of the API instance). |
+| messages | integer (int64) | yes | Messages received, including rejected ones. |
+| answered | integer (int64) | yes | Messages answered by a model. |
+| refused | integer (int64) | yes | Messages rejected by the injection filter or the guard model. |
+| failed | integer (int64) | yes | Messages that no model could answer. |
+| fallbackAnswers | integer (int64) | yes | Answers given by the fallback model. |
+| averageResponseMilliseconds | integer (int64) | yes | Average time to answer, in milliseconds. |
+| maxResponseMilliseconds | integer (int64) | yes | Longest time to answer, in milliseconds. |
+| inputTokens | integer (int64) | yes | Prompt tokens used. |
+| outputTokens | integer (int64) | yes | Completion tokens used. |
+| toolCalls | map of integer (int64) | yes | Calls per tool, most used first. |
+| purposeChecks | map of integer (int64) | yes | Purpose checks of requests by result: match, no_match or unavailable. |
+
+Example:
+
+```json
+{
+  "since": "2026-11-23T09:14:00+00:00",
+  "messages": 42,
+  "answered": 38,
+  "refused": 3,
+  "failed": 1,
+  "fallbackAnswers": 2,
+  "averageResponseMilliseconds": 1840,
+  "maxResponseMilliseconds": 6210,
+  "inputTokens": 61200,
+  "outputTokens": 9300,
+  "toolCalls": {
+    "search_catalogue": 35,
+    "get_item_details": 14,
+    "get_booked_periods": 9,
+    "list_categories": 4
+  },
+  "purposeChecks": {
+    "match": 12,
+    "no_match": 5,
+    "unavailable": 1
+  }
+}
+```
+
+## AssistantReply
+
+Reply of the assistant.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| reply | string | yes | Text of the reply in Markdown. |
+| outcome | string | yes | answered when the model replied, refused when the message was rejected before it reached the model. Allowed values: `answered`, `refused`. |
+| items | array of [AssistantItemReference](models.md#assistantitemreference) | yes | Catalogue items the assistant looked up, at most 6, for links in the user interface. |
+| toolsUsed | array of string | yes | Names of the tools the model called to answer, in order. |
+| model | string, nullable | yes | Model that produced the reply; null for a refusal. |
+| usedFallback | boolean | yes | True when the primary model was unavailable and the fallback model answered. |
+| availableFrom | string (date), nullable | yes | First day of the range the assistant searched for, to prefill the booking form; null when it searched without dates. |
+| availableTo | string (date), nullable | yes | Last day of that range, inclusive. |
+
+Example:
+
+```json
+{
+  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+  "outcome": "answered",
+  "items": [
+    {
+      "id": 46,
+      "inventoryNumber": "EQ-CAM-003",
+      "name": "Canon EOS R50",
+      "categoryName": "Cameras"
+    }
+  ],
+  "toolsUsed": [
+    "search_catalogue",
+    "get_item_details"
+  ],
+  "model": "openai/gpt-oss-120b",
+  "usedFallback": false,
+  "availableFrom": "2026-12-01",
+  "availableTo": "2026-12-03"
+}
+```
+
+## AssistantRequest
+
+Conversation sent to the assistant; the last message is the new question of the user.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| messages | array of [AssistantMessage](models.md#assistantmessage) | yes | Messages of the conversation in order, 1 to 20; the last one has the role user. |
+
+Example:
+
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "I need a camera for a customer interview from 1 to 3 December"
+    }
+  ]
+}
+```
+
 ## BookedPeriod
 
 Period in which the item is not free; never contains the names of other employees (US-04). An overdue loan and a maintenance period without a known end have no end date: the item stays blocked until it is returned or the maintenance ends.
@@ -1159,7 +1307,7 @@ RFC 9457 problem details. "code" is a stable machine readable error code; "detai
 | status | integer | yes | HTTP status code. |
 | detail | string | no | Explanation of this occurrence for people; absent for errors raised by the framework. |
 | instance | string | no | Path of the request. |
-| code | string | yes | Stable error code; see docs/api/guides/errors.md. Allowed values: `access.forbidden`, `auth.invalid_credentials`, `auth.invalid_refresh_token`, `auth.unauthorized`, `booking.decline_comment_required`, `booking.invalid_date_range`, `booking.invalid_purpose`, `booking.invalid_transition`, `booking.item_overdue`, `booking.item_still_on_loan`, `booking.item_under_maintenance`, `booking.overlap`, `booking.own_request`, `booking.start_date_in_past`, `booking.start_date_not_reached`, `category.invalid_max_loan_days`, `concurrency.conflict`, `equipment.duplicate_inventory_number`, `equipment.has_future_bookings`, `equipment.invalid_value`, `equipment.retired`, `loan.damage_comment_required`, `maintenance.confirmation_required`, `maintenance.invalid_period`, `reference.duplicate_name`, `request.rate_limited`, `resource.not_found`, `server.unexpected`, `settings.invalid_retention_period`, `settings.invalid_threshold`, `user.duplicate_email`, `user.self_change_not_allowed`, `validation.failed`. |
+| code | string | yes | Stable error code; see docs/api/guides/errors.md. Allowed values: `access.forbidden`, `assistant.unavailable`, `auth.invalid_credentials`, `auth.invalid_refresh_token`, `auth.unauthorized`, `booking.decline_comment_required`, `booking.invalid_date_range`, `booking.invalid_purpose`, `booking.invalid_transition`, `booking.item_overdue`, `booking.item_still_on_loan`, `booking.item_under_maintenance`, `booking.overlap`, `booking.own_request`, `booking.start_date_in_past`, `booking.start_date_not_reached`, `category.invalid_max_loan_days`, `concurrency.conflict`, `equipment.duplicate_inventory_number`, `equipment.has_future_bookings`, `equipment.invalid_value`, `equipment.retired`, `loan.damage_comment_required`, `maintenance.confirmation_required`, `maintenance.invalid_period`, `reference.duplicate_name`, `request.rate_limited`, `resource.not_found`, `server.unexpected`, `settings.invalid_retention_period`, `settings.invalid_threshold`, `user.duplicate_email`, `user.self_change_not_allowed`, `validation.failed`. |
 | traceId | string | yes | Correlation id of the request, also returned in the X-Correlation-ID header and written to the logs. |
 | errors | map of array of string | no | Validation messages per field (camelCase), only for validation.failed. |
 | conflictingPeriods | array of object | no | Booked periods that overlap the requested dates, only for booking.overlap. |

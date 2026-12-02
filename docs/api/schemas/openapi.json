@@ -3,7 +3,7 @@
   "info": {
     "title": "Equipment Booking API",
     "description": "REST API of the equipment reservation and inventory management system. Employees search the catalogue and request items for date ranges, department managers decide routed requests, administrators issue and receive items and manage the catalogue. All requests and responses use JSON; errors follow RFC 9457 problem details with a stable \"code\" field. Guides, a tutorial and the error taxonomy are in docs/api of the repository.",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -432,6 +432,372 @@
                       "status": 500,
                       "detail": "An unexpected error occurred.",
                       "instance": "/api/v1/approval-queue",
+                      "code": "server.unexpected",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/replies": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Sends the conversation and returns the reply of the assistant with the catalogue items it looked up.",
+        "description": "Requires a signed in user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Error codes:\n\n- `validation.failed`: One or more fields are invalid.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "validation.failed": {
+                    "summary": "One or more fields are invalid.",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "detail": "One or more fields are invalid.",
+                      "instance": "/api/v1/assistant/replies",
+                      "errors": {
+                        "messages[0].content": [
+                          "The message must not be empty."
+                        ]
+                      },
+                      "code": "validation.failed",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable. Error codes:\n\n- `assistant.unavailable`: The assistant is temporarily unavailable. Please try again in a minute or use the catalogue search.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "assistant.unavailable": {
+                    "summary": "The assistant is temporarily unavailable. Please try again in a minute or use the catalogue search.",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                      "title": "Service unavailable",
+                      "status": 503,
+                      "detail": "The assistant is temporarily unavailable. Please try again in a minute or use the catalogue search.",
+                      "instance": "/api/v1/assistant/replies",
+                      "code": "assistant.unavailable",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Error codes:\n\n- `auth.unauthorized`",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "auth.unauthorized": {
+                    "summary": "Unauthorized",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "instance": "/api/v1/assistant/replies",
+                      "code": "auth.unauthorized",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Error codes:\n\n- `request.rate_limited`: The request limit was exceeded. Wait a minute and try again.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "request.rate_limited": {
+                    "summary": "The request limit was exceeded. Wait a minute and try again.",
+                    "value": {
+                      "title": "Too many requests",
+                      "status": 429,
+                      "detail": "The request limit was exceeded. Wait a minute and try again.",
+                      "instance": "/api/v1/assistant/replies",
+                      "code": "request.rate_limited",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. Error codes:\n\n- `server.unexpected`: An unexpected error occurred.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "server.unexpected": {
+                    "summary": "An unexpected error occurred.",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+                      "title": "Unexpected error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred.",
+                      "instance": "/api/v1/assistant/replies",
+                      "code": "server.unexpected",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/metrics": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Returns usage metrics of the assistant since the start of the API instance.",
+        "description": "Requires the role administrator.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantMetricsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Error codes:\n\n- `access.forbidden`",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "access.forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "instance": "/api/v1/assistant/metrics",
+                      "code": "access.forbidden",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized. Error codes:\n\n- `auth.unauthorized`",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "auth.unauthorized": {
+                    "summary": "Unauthorized",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "instance": "/api/v1/assistant/metrics",
+                      "code": "auth.unauthorized",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Error codes:\n\n- `request.rate_limited`: The request limit was exceeded. Wait a minute and try again.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "request.rate_limited": {
+                    "summary": "The request limit was exceeded. Wait a minute and try again.",
+                    "value": {
+                      "title": "Too many requests",
+                      "status": 429,
+                      "detail": "The request limit was exceeded. Wait a minute and try again.",
+                      "instance": "/api/v1/assistant/metrics",
+                      "code": "request.rate_limited",
+                      "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. Error codes:\n\n- `server.unexpected`: An unexpected error occurred.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id of the request; the same value as traceId in error responses.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "server.unexpected": {
+                    "summary": "An unexpected error occurred.",
+                    "value": {
+                      "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+                      "title": "Unexpected error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred.",
+                      "instance": "/api/v1/assistant/metrics",
                       "code": "server.unexpected",
                       "traceId": "0f8fad5bd9cb469fa165700aba2e1b8c"
                     }
@@ -10701,6 +11067,317 @@
         },
         "description": "One run of the approval route in the decision log."
       },
+      "AssistantItemReference": {
+        "examples": [
+          {
+            "id": 46,
+            "inventoryNumber": "EQ-CAM-003",
+            "name": "Canon EOS R50",
+            "categoryName": "Cameras"
+          }
+        ],
+        "required": [
+          "id",
+          "inventoryNumber",
+          "name",
+          "categoryName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier of the item.",
+            "format": "int64"
+          },
+          "inventoryNumber": {
+            "type": "string",
+            "description": "Inventory number."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the item."
+          },
+          "categoryName": {
+            "type": "string",
+            "description": "Category of the item."
+          }
+        },
+        "description": "Catalogue item that the assistant looked up while answering, shown as a link next to the reply."
+      },
+      "AssistantMessage": {
+        "examples": [
+          {
+            "role": "user",
+            "content": "I need a camera for a customer interview from 1 to 3 December"
+          }
+        ],
+        "required": [
+          "role",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "type": "string",
+            "description": "user for messages of the employee, assistant for earlier replies of the assistant."
+          },
+          "content": {
+            "type": "string",
+            "description": "Text of the message: up to 1000 characters for the user, up to 4000 for the assistant."
+          }
+        },
+        "description": "One message of the conversation with the assistant."
+      },
+      "AssistantMetricsResponse": {
+        "examples": [
+          {
+            "since": "2026-11-23T09:14:00+00:00",
+            "messages": 42,
+            "answered": 38,
+            "refused": 3,
+            "failed": 1,
+            "fallbackAnswers": 2,
+            "averageResponseMilliseconds": 1840,
+            "maxResponseMilliseconds": 6210,
+            "inputTokens": 61200,
+            "outputTokens": 9300,
+            "toolCalls": {
+              "search_catalogue": 35,
+              "get_item_details": 14,
+              "get_booked_periods": 9,
+              "list_categories": 4
+            },
+            "purposeChecks": {
+              "match": 12,
+              "no_match": 5,
+              "unavailable": 1
+            }
+          }
+        ],
+        "required": [
+          "since",
+          "messages",
+          "answered",
+          "refused",
+          "failed",
+          "fallbackAnswers",
+          "averageResponseMilliseconds",
+          "maxResponseMilliseconds",
+          "inputTokens",
+          "outputTokens",
+          "toolCalls",
+          "purposeChecks"
+        ],
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Start of the counting (start of the API instance).",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "integer",
+            "description": "Messages received, including rejected ones.",
+            "format": "int64"
+          },
+          "answered": {
+            "type": "integer",
+            "description": "Messages answered by a model.",
+            "format": "int64"
+          },
+          "refused": {
+            "type": "integer",
+            "description": "Messages rejected by the injection filter or the guard model.",
+            "format": "int64"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Messages that no model could answer.",
+            "format": "int64"
+          },
+          "fallbackAnswers": {
+            "type": "integer",
+            "description": "Answers given by the fallback model.",
+            "format": "int64"
+          },
+          "averageResponseMilliseconds": {
+            "type": "integer",
+            "description": "Average time to answer, in milliseconds.",
+            "format": "int64"
+          },
+          "maxResponseMilliseconds": {
+            "type": "integer",
+            "description": "Longest time to answer, in milliseconds.",
+            "format": "int64"
+          },
+          "inputTokens": {
+            "type": "integer",
+            "description": "Prompt tokens used.",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": "integer",
+            "description": "Completion tokens used.",
+            "format": "int64"
+          },
+          "toolCalls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Calls per tool, most used first."
+          },
+          "purposeChecks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Purpose checks of requests by result: match, no_match or unavailable."
+          }
+        },
+        "description": "Usage of the assistant since the start of the running API instance."
+      },
+      "AssistantReply": {
+        "examples": [
+          {
+            "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+            "outcome": "answered",
+            "items": [
+              {
+                "id": 46,
+                "inventoryNumber": "EQ-CAM-003",
+                "name": "Canon EOS R50",
+                "categoryName": "Cameras"
+              }
+            ],
+            "toolsUsed": [
+              "search_catalogue",
+              "get_item_details"
+            ],
+            "model": "openai/gpt-oss-120b",
+            "usedFallback": false,
+            "availableFrom": "2026-12-01",
+            "availableTo": "2026-12-03"
+          }
+        ],
+        "required": [
+          "reply",
+          "outcome",
+          "items",
+          "toolsUsed",
+          "model",
+          "usedFallback",
+          "availableFrom",
+          "availableTo"
+        ],
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string",
+            "description": "Text of the reply in Markdown."
+          },
+          "outcome": {
+            "enum": [
+              "answered",
+              "refused"
+            ],
+            "type": "string",
+            "description": "answered when the model replied, refused when the message was rejected before it reached the model."
+          },
+          "items": {
+            "examples": [
+              [
+                {
+                  "id": 46,
+                  "inventoryNumber": "EQ-CAM-003",
+                  "name": "Canon EOS R50",
+                  "categoryName": "Cameras"
+                }
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantItemReference"
+            },
+            "description": "Catalogue items the assistant looked up, at most 6, for links in the user interface."
+          },
+          "toolsUsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the tools the model called to answer, in order."
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Model that produced the reply; null for a refusal."
+          },
+          "usedFallback": {
+            "type": "boolean",
+            "description": "True when the primary model was unavailable and the fallback model answered."
+          },
+          "availableFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "First day of the range the assistant searched for, to prefill the booking form; null when it searched without dates.",
+            "format": "date"
+          },
+          "availableTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of that range, inclusive.",
+            "format": "date"
+          }
+        },
+        "description": "Reply of the assistant."
+      },
+      "AssistantRequest": {
+        "examples": [
+          {
+            "messages": [
+              {
+                "role": "user",
+                "content": "I need a camera for a customer interview from 1 to 3 December"
+              }
+            ]
+          }
+        ],
+        "required": [
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "messages": {
+            "examples": [
+              [
+                {
+                  "role": "user",
+                  "content": "I need a camera for a customer interview from 1 to 3 December"
+                }
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessage"
+            },
+            "description": "Messages of the conversation in order, 1 to 20; the last one has the role user."
+          }
+        },
+        "description": "Conversation sent to the assistant; the last message is the new question of the user."
+      },
       "BookedPeriod": {
         "examples": [
           {
@@ -12822,6 +13499,7 @@
           "code": {
             "enum": [
               "access.forbidden",
+              "assistant.unavailable",
               "auth.invalid_credentials",
               "auth.invalid_refresh_token",
               "auth.unauthorized",
@@ -13523,6 +14201,10 @@
     {
       "name": "Approval queue",
       "description": "Requests of the manager's department that were routed for a manual decision."
+    },
+    {
+      "name": "Assistant",
+      "description": "AI assistant that finds equipment from a request in ordinary language with read only catalogue tools; usage metrics for administrators."
     },
     {
       "name": "Authentication",
