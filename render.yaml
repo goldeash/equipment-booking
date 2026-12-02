@@ -13,6 +13,8 @@ services:
         sync: false
       - key: Jwt__SigningKey
         sync: false
+      - key: LanguageModels__ApiKey
+        sync: false
       - key: Hosting__BehindProxy
         value: "true"
       - key: PORT
