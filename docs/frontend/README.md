@@ -20,6 +20,7 @@ flowchart TB
         loans["loans: issue and return"]
         admin["admin: equipment, categories, users, settings, decision log"]
         notifications["notifications"]
+        assistant["assistant: chat, metrics"]
     end
     subgraph shared["shared"]
         client["api: fetch client, endpoints, types"]
@@ -51,6 +52,7 @@ Every page after sign in is loaded on demand. All routes except sign in require 
 | `/sign-in` | Sign in | everyone | `POST /auth/sessions` |
 | `/` | Equipment catalogue with search, filters and sorting | employee, manager, administrator | `GET /equipment`, reference lists |
 | `/equipment/:id` | Item card with booked periods and booking form | employee, manager, administrator | `GET /equipment/{id}`, `GET /equipment/{id}/booked-periods`, `POST /bookings` |
+| `/assistant` | AI assistant: chat that finds equipment from a request in ordinary language | employee, manager, administrator | `POST /assistant/replies` |
 | `/bookings` | My bookings | employee, manager, administrator | `GET /me/bookings` |
 | `/bookings/:id` | Booking details, change of dates, cancellation | employee, manager, administrator | `GET /bookings/{id}`, `PATCH /bookings/{id}`, `POST /bookings/{id}/cancellation` |
 | `/notifications` | Notifications | employee, manager, administrator | `GET /me/notifications`, `PUT /me/notifications/{id}/read-state` |
@@ -62,6 +64,7 @@ Every page after sign in is loaded on demand. All routes except sign in require 
 | `/admin/categories` | Categories | administrator | `/categories` |
 | `/admin/users` | Users and roles | administrator | `/users` |
 | `/admin/decision-log` | Decision log of the approval route | administrator | `GET /approval-assessments` |
+| `/admin/assistant` | Usage metrics of the assistant | administrator | `GET /assistant/metrics` |
 | `/admin/settings` | Approval and retention settings | administrator | `GET /settings/approval`, `PUT /settings/approval` |
 | any other path | Not found page | employee, manager, administrator | |
 
@@ -165,6 +168,7 @@ npm run test:coverage
 | `features/booking/bookedPeriods.test.ts` | Unit: taken days, ranges that span taken periods, the booking's own period |
 | `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, no request for a range over taken days, navigation after success |
 | `shared/ui/QueryState.test.tsx` | Unit: not found and access denied without retry, retry for server errors |
+| `features/assistant/AssistantPage.test.tsx` | Integration with MSW: sending, history sent with follow-ups, item links with dates, 503 message and retry, new conversation, Markdown without HTML injection |
 | `features/catalogue/CataloguePage.test.tsx` | Integration with MSW: list with statuses including items without free dates, keyword sent to the API and filtered result |
 
 End-to-end tests run the production build (`vite build` and `vite preview`) in Chromium with a desktop and a mobile (Pixel 7) viewport. The API is answered inside the browser by `e2e/support/mockApi.ts`, so the tests need no backend, no database and no secrets, and never change real data. The first run downloads the browser:

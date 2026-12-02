@@ -18,6 +18,9 @@ The project uses only free and open source packages. Exact versions are pinned i
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 |
 | Serilog.Formatting.Compact | 3.0.0 | Apache-2.0 |
 | Scalar.AspNetCore | 2.20.0 | MIT |
+| Microsoft.Extensions.AI, Microsoft.Extensions.AI.Abstractions, Microsoft.Extensions.AI.OpenAI | 11.0.1 | MIT |
+| OpenAI (dependency of Microsoft.Extensions.AI.OpenAI) | 2.15.0 | MIT |
+| System.ClientModel (dependency of OpenAI) | 1.16.0 | MIT |
 | Bogus | 35.6.5 | MIT |
 | xunit.v3 | 4.0.3 | Apache-2.0 |
 | NSubstitute | 6.2.0 | BSD-3-Clause |
