@@ -11,6 +11,33 @@ Every change of the repository is checked, tested and packaged automatically; ev
 | Hosting | Render web service running the container image, defined in [render.yaml](../../render.yaml); PostgreSQL on Neon |
 | Production | https://equipment-booking-56wo.onrender.com |
 
+## Criteria checklist
+
+Example runs: [successful run with deployment](https://github.com/goldeash/equipment-booking/actions/runs/45159104582) and [failed run](https://github.com/goldeash/equipment-booking/actions/runs/45044564506) (the committed OpenAPI document did not match the code, so tests, image and deployment did not start). All runs are listed in the [Actions tab](https://github.com/goldeash/equipment-booking/actions/workflows/ci-cd.yml).
+
+| Requirement | Where it is implemented | How to check |
+|---|---|---|
+| Pipeline diagram: build, tests, artifact, deploy | [Pipeline](#pipeline) below | Mermaid diagram rendered on GitHub |
+| Tool, what is automated and why, artifacts, environments | Sections [What is automated and why](#what-is-automated-and-why), [Artifacts](#artifacts), [Environments](#environments) | Read this document |
+| CI: code checks (lint, format) | Job Backend, step "Check formatting and code style" (`dotnet format`); job Frontend, steps "Lint (ESLint)", "Check formatting (Prettier)", "Type check"; job API documentation, step "Lint the OpenAPI document (Redocly CLI)" | Step logs of any run; lint problems appear as annotations on the run page |
+| CI: build | Job Backend, step "Build (warnings are errors)"; job Frontend, step "Build" | Step logs |
+| CI: tests (unit, integration, end-to-end) | Job Backend, step "Run unit and integration tests with coverage"; job Frontend, steps "Run tests" and "End-to-end tests (Playwright, desktop and mobile)" | Run summary: tables "Backend tests", "Frontend tests", "End-to-end tests" with the number of tests per suite |
+| Automatic start: push, pull request, manual | `on:` block of [ci-cd.yml](../../.github/workflows/ci-cd.yml) | Actions tab: event of each run (push, pull_request, workflow_dispatch) |
+| Dependency caching | `actions/cache` for NuGet and Playwright, `actions/setup-node` npm cache, Docker layer cache `type=gha` | Step logs "Cache NuGet packages", "Post Cache ..." show cache hits |
+| Artifacts | Steps "Upload ..." and "Push the image" | Run page, section Artifacts: `backend-test-results`, `migrations-bundle`, `frontend-dist`, `playwright-report`; image `ghcr.io/goldeash/equipment-booking` in the repository packages |
+| Pipeline fails on build or test errors | Every step without `continue-on-error`; jobs depend on each other with `needs` | [Failed run](https://github.com/goldeash/equipment-booking/actions/runs/45044564506): the Backend job failed, the image and deployment jobs were skipped |
+| Clear logs and reports | Named steps; test summary and coverage table written to the job summary | Run summary of the [successful run](https://github.com/goldeash/equipment-booking/actions/runs/45159104582) |
+| Deployment errors handled | `needs: [backend, frontend, api-docs]` before the image, smoke test of the container before the push, `tools/ci/render-deploy.sh` polls `/health/ready` until the new version is healthy | Job Container image, step "Check that the container starts and serves the application"; job Deploy to production, step "Deploy the image and wait for the new version" |
+| CD: deployment | Job Deploy to production: migrations bundle, Render deploy hook with the image tag | https://equipment-booking-56wo.onrender.com/health/live returns the deployed commit in `version`; the run page shows the environment `production` with its URL |
+| Secrets in secure storage, none in code or YAML | GitHub repository and environment secrets, Render environment variables; see [Configuration and secrets](#configuration-and-secrets) | Search the repository: no connection strings, keys or passwords; workflows read `secrets.*` only |
+| Static security analysis | Job Backend, step "Check NuGet packages for known vulnerabilities"; job Frontend, step "Audit dependencies for known vulnerabilities" (`npm audit`) | Step logs |
+| Maximum, Advanced CD: automatic database migration | Job Deploy to production, step "Apply the database migrations" (EF Core migrations bundle) | Step log lists the applied or already applied migrations |
+| Maximum, Advanced CD: rollback | [rollback.yml](../../.github/workflows/rollback.yml), section [Rollback](#rollback) | Actions tab, workflow Rollback, run with an earlier commit SHA; `/health/live` then reports that commit |
+| Maximum, Containerization: multi-stage build | [Dockerfile](../../Dockerfile): stages frontend, backend, runtime | Job Container image, build log |
+| Maximum, Observability: images tagged with versions | `docker/metadata-action`: tags `sha-<commit>` and `latest`; version in the health endpoint | Package versions in the repository packages; `/health/live` |
+| Maximum, Quality gates: coverage above 70% | Job Backend, step "Enforce the coverage minimum of the business logic" | Run summary: "Line coverage of the business logic"; the coverage report in the artifact `backend-test-results` |
+| Maximum, Infrastructure as code | [render.yaml](../../render.yaml), section [Infrastructure as code](#infrastructure-as-code) | The Render service is created from this Blueprint and shows "Blueprint managed" |
+
 ## Pipeline
 
 ```mermaid
