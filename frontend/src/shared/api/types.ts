@@ -270,3 +270,43 @@ export interface AssessmentLogEntry {
   outcome: string
   reasons: string[]
 }
+
+export type AssistantRole = 'user' | 'assistant'
+
+export interface AssistantMessage {
+  role: AssistantRole
+  content: string
+}
+
+export interface AssistantItemReference {
+  id: number
+  inventoryNumber: string
+  name: string
+  categoryName: string
+}
+
+export interface AssistantReply {
+  reply: string
+  outcome: 'answered' | 'refused'
+  items: AssistantItemReference[]
+  toolsUsed: string[]
+  model: string | null
+  usedFallback: boolean
+  availableFrom: string | null
+  availableTo: string | null
+}
+
+export interface AssistantMetrics {
+  since: string
+  messages: number
+  answered: number
+  refused: number
+  failed: number
+  fallbackAnswers: number
+  averageResponseMilliseconds: number
+  maxResponseMilliseconds: number
+  inputTokens: number
+  outputTokens: number
+  toolCalls: Record<string, number>
+  purposeChecks: Record<string, number>
+}

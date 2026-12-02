@@ -20,6 +20,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { PrivacyNoticeModal } from '@/features/auth/PrivacyNoticeModal'
+import { useAssistantStore } from '@/features/assistant/assistantStore'
 import { signOut, useAuthStore } from '@/features/auth/authStore'
 import { ColorSchemeToggle } from '@/shared/ui/ColorSchemeToggle'
 import { notificationsApi } from '@/shared/api/endpoints'
@@ -52,6 +53,7 @@ export function AppLayout() {
   const handleSignOut = async () => {
     await signOut()
     queryClient.clear()
+    useAssistantStore.getState().reset()
     await navigate('/sign-in', { replace: true })
   }
 

@@ -38,6 +38,7 @@ export const router = createBrowserRouter([
     children: [
       page('/', () => import('@/features/catalogue/CataloguePage')),
       page('/equipment/:id', () => import('@/features/catalogue/EquipmentPage')),
+      page('/assistant', () => import('@/features/assistant/AssistantPage')),
       page('/bookings', () => import('@/features/booking/MyBookingsPage')),
       page('/bookings/:id', () => import('@/features/booking/BookingDetailsPage')),
       page('/notifications', () => import('@/features/notifications/NotificationsPage')),
@@ -55,6 +56,9 @@ export const router = createBrowserRouter([
       ]),
       page('/admin/users', () => import('@/features/admin/AdminUsersPage'), ['administrator']),
       page('/admin/decision-log', () => import('@/features/admin/DecisionLogPage'), [
+        'administrator',
+      ]),
+      page('/admin/assistant', () => import('@/features/assistant/AssistantMetricsPage'), [
         'administrator',
       ]),
       page('/admin/settings', () => import('@/features/admin/SettingsPage'), ['administrator']),

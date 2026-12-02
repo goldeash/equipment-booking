@@ -4,6 +4,9 @@ import type {
   ApprovalQueueItem,
   ApprovalSettings,
   AssessmentLogEntry,
+  AssistantMessage,
+  AssistantMetrics,
+  AssistantReply,
   BookedPeriod,
   BookingDetails,
   BookingSummary,
@@ -179,6 +182,12 @@ export const notificationsApi = {
   markRead: (id: number) =>
     request<undefined>(`/me/notifications/${id}/read-state`, { method: 'PUT' }),
   markAllRead: () => request<undefined>('/me/notifications/read-state', { method: 'PUT' }),
+}
+
+export const assistantApi = {
+  reply: (messages: AssistantMessage[]) =>
+    request<AssistantReply>('/assistant/replies', { method: 'POST', body: { messages } }),
+  metrics: () => request<AssistantMetrics>('/assistant/metrics'),
 }
 
 export const adminApi = {

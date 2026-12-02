@@ -24,6 +24,10 @@ export function PrivacyNoticeText() {
           service; your identity and history are never sent to it.
         </List.Item>
         <List.Item>
+          Messages to the assistant are sent to the same AI service together with catalogue data,
+          but without your name, e-mail address or history. They are not stored by the system.
+        </List.Item>
+        <List.Item>
           Personal data of returned loans are anonymised after the retention period set by the
           organisation; the history of the equipment is kept.
         </List.Item>
