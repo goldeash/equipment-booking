@@ -33,7 +33,20 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<ITokenService, TokenService>();
         services.AddSingleton<IPasswordHashing, PasswordHashing>();
-        services.AddSingleton<IPurposeAssessor, UnavailablePurposeAssessor>();
+        var languageModels = configuration.GetSection(LanguageModelOptions.SectionName);
+        services.Configure<LanguageModelOptions>(languageModels);
+        if (languageModels.Get<LanguageModelOptions>()?.IsConfigured == true)
+        {
+            services.AddHttpClient(OpenAiCompatibleGateway.HttpClientName);
+            services.AddSingleton<ILanguageModelGateway, OpenAiCompatibleGateway>();
+            services.AddSingleton<IPurposeAssessor, LlmPurposeAssessor>();
+        }
+        else
+        {
+            services.AddSingleton<ILanguageModelGateway, UnconfiguredGateway>();
+            services.AddSingleton<IPurposeAssessor, UnavailablePurposeAssessor>();
+        }
+
         services.AddSingleton(TimeProvider.System);
 
         services.Configure<NotificationOptions>(configuration.GetSection(NotificationOptions.SectionName));

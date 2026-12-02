@@ -1,4 +1,5 @@
 using System.Reflection;
+using EquipmentBooking.Application.Assistant;
 using EquipmentBooking.Application.Catalogue;
 using EquipmentBooking.Application.Loans;
 using EquipmentBooking.Domain.Approval;
@@ -45,6 +46,8 @@ internal static class AllowedValues
         ["UpdateUserRequest.role"] = Roles,
         ["CreateMaintenanceRequest.maintenanceTypeCode"] = MaintenanceTypes,
         ["MaintenanceRecordResponse.maintenanceTypeCode"] = MaintenanceTypes,
+        ["AssistantReply.outcome"] = [AssistantOutcomes.Answered, AssistantOutcomes.Refused],
+        ["AssistantMessage.role"] = [AssistantRoles.User, AssistantRoles.Assistant],
         ["BookedPeriod.kind"] = [BookedPeriod.BookingKind, BookedPeriod.MaintenanceKind, BookedPeriod.OverdueKind],
         ["EquipmentHistoryEvent.kind"] = ["issued", "returned", "maintenance", "condition"],
         ["DecisionInfo.source"] = [DecisionSourceCodes.Manager, DecisionSourceCodes.AiAssistant],

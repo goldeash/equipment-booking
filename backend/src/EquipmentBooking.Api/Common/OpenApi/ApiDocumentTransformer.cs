@@ -43,6 +43,7 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         ["Reference data"] = "Locations, departments, features, item conditions and maintenance types.",
         ["Settings"] = "Organisation wide approval settings: low value threshold, automatic approval, retention and return time.",
         ["Users"] = "User accounts, roles, departments and passwords, managed by administrators.",
+        ["Assistant"] = "AI assistant that finds equipment from a request in ordinary language with read only catalogue tools; usage metrics for administrators.",
     };
 
     private static readonly IReadOnlyDictionary<int, string> ProblemTypes = new Dictionary<int, string>
@@ -54,6 +55,7 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         [409] = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
         [422] = "https://tools.ietf.org/html/rfc4918#section-11.2",
         [500] = "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+        [503] = "https://tools.ietf.org/html/rfc9110#section-15.6.4",
     };
 
     private static readonly IReadOnlyDictionary<int, string> StatusNames = new Dictionary<int, string>
@@ -66,6 +68,7 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         [422] = "Business rule violated",
         [429] = "Too many requests",
         [500] = "Unexpected error",
+        [503] = "Service unavailable",
     };
 
     private readonly JsonSerializerOptions _json;
@@ -153,7 +156,7 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         document.Info = new OpenApiInfo
         {
             Title = "Equipment Booking API",
-            Version = "1.1.0",
+            Version = "1.2.0",
             Description = "REST API of the equipment reservation and inventory management system. Employees search the catalogue and "
                 + "request items for date ranges, department managers decide routed requests, administrators issue and receive items "
                 + "and manage the catalogue. All requests and responses use JSON; errors follow RFC 9457 problem details with a stable "

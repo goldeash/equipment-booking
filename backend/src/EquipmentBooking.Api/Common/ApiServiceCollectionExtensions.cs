@@ -6,6 +6,7 @@ using EquipmentBooking.Api.Common.RateLimiting;
 using EquipmentBooking.Application.Common.Errors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace EquipmentBooking.Api.Common;
 
@@ -92,6 +93,16 @@ public static class ApiServiceCollectionExtensions
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = Limits(context).AuthenticationPermitsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    }));
+
+            // Messages to the assistant cost model calls, so they are limited per user, not per address.
+            options.AddPolicy(RateLimitPolicies.Assistant, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = Limits(context).AssistantPermitsPerMinute,
                         Window = TimeSpan.FromMinutes(1),
                     }));
         });

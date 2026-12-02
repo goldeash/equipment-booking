@@ -30,6 +30,7 @@ public sealed partial class ApiExceptionHandler : IExceptionHandler
             ForbiddenException forbidden => Create(StatusCodes.Status403Forbidden, "Access denied", forbidden.Message, forbidden.Code),
             AuthenticationException authentication => Create(StatusCodes.Status401Unauthorized, "Authentication failed", authentication.Message, authentication.Code),
             ConflictException conflict => CreateConflict(conflict),
+            ServiceUnavailableException unavailable => Create(StatusCodes.Status503ServiceUnavailable, "Service unavailable", unavailable.Message, unavailable.Code),
             DbUpdateConcurrencyException => Create(
                 StatusCodes.Status409Conflict,
                 "Concurrent update",
@@ -39,7 +40,7 @@ public sealed partial class ApiExceptionHandler : IExceptionHandler
             _ => Create(StatusCodes.Status500InternalServerError, "Unexpected error", "An unexpected error occurred.", ErrorCodes.Unexpected),
         };
 
-        if (problem.Status >= StatusCodes.Status500InternalServerError)
+        if (problem.Status >= StatusCodes.Status500InternalServerError && exception is not ServiceUnavailableException)
         {
             LogUnexpected(_logger, exception);
         }

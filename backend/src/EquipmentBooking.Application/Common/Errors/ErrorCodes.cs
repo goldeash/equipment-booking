@@ -9,6 +9,7 @@ public static class ErrorCodes
     public const string ConcurrencyConflict = "concurrency.conflict";
     public const string Unexpected = "server.unexpected";
     public const string RateLimited = "request.rate_limited";
+    public const string AssistantUnavailable = "assistant.unavailable";
 
     public const string InvalidCredentials = "auth.invalid_credentials";
     public const string InvalidRefreshToken = "auth.invalid_refresh_token";

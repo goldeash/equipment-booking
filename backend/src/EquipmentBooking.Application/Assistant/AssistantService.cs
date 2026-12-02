@@ -1,0 +1,148 @@
+using System.Diagnostics;
+using EquipmentBooking.Application.Common.Abstractions;
+using EquipmentBooking.Application.Common.Errors;
+using EquipmentBooking.Application.Common.Time;
+using EquipmentBooking.Application.Common.Validation;
+using FluentValidation;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+
+namespace EquipmentBooking.Application.Assistant;
+
+/// <summary>
+/// Catalogue assistant (US-20, US-21, US-23): validates the conversation, screens the new message for prompt injection, builds
+/// the prompt with the current date, lets the model answer with read only catalogue tools and returns the reply
+/// with the items it looked up. Logs and metrics record lengths, tools, models and times, never message texts.
+/// </summary>
+public sealed class AssistantService
+{
+    public const double InjectionThreshold = 0.9;
+    private const int MaxReplyLength = AssistantRequestValidator.MaxAssistantMessageLength;
+
+    private readonly ILanguageModelGateway _models;
+    private readonly AssistantTools _tools;
+    private readonly OrganisationCalendar _calendar;
+    private readonly AssistantMetrics _metrics;
+    private readonly IValidator<AssistantRequest> _validator;
+    private readonly ILogger<AssistantService> _logger;
+
+    public AssistantService(
+        ILanguageModelGateway models,
+        AssistantTools tools,
+        OrganisationCalendar calendar,
+        AssistantMetrics metrics,
+        IValidator<AssistantRequest> validator,
+        ILogger<AssistantService> logger)
+    {
+        _models = models;
+        _tools = tools;
+        _calendar = calendar;
+        _metrics = metrics;
+        _validator = validator;
+        _logger = logger;
+    }
+
+    public async Task<AssistantReply> ReplyAsync(AssistantRequest request, CancellationToken cancellationToken)
+    {
+        await _validator.EnsureValidAsync(request, cancellationToken);
+        _metrics.RecordMessage();
+        if (!_models.IsConfigured)
+        {
+            _metrics.RecordFailure();
+            throw new ServiceUnavailableException(ErrorCodes.AssistantUnavailable, "The assistant is not available. Use the catalogue search instead.");
+        }
+
+        var question = request.Messages[^1].Content.Trim();
+        if (await IsInjectionAsync(request, question, cancellationToken))
+        {
+            _metrics.RecordRefusal();
+            _logger.LogWarning("Assistant message refused as prompt injection ({Length} characters)", question.Length);
+            return new AssistantReply(AssistantPrompts.InjectionRefusal, AssistantOutcomes.Refused, [], [], null, false, null, null);
+        }
+
+        var settings = await _calendar.GetSettingsAsync(cancellationToken);
+        var today = await _calendar.GetTodayAsync(cancellationToken);
+        var messages = new List<ChatMessage> { new(ChatRole.System, AssistantPrompts.CatalogueSystemPrompt(today, settings.TimeZone)) };
+        messages.AddRange(request.Messages.Select(message => new ChatMessage(
+            message.Role == AssistantRoles.User ? ChatRole.User : ChatRole.Assistant,
+            message.Content.Trim())));
+
+        var options = new ChatOptions
+        {
+            Tools = _tools.Create(),
+            ToolMode = ChatToolMode.Auto,
+            Temperature = 0.2f,
+            MaxOutputTokens = 1200,
+        };
+
+        var stopwatch = Stopwatch.StartNew();
+        ModelCompletion completion;
+        try
+        {
+            completion = await _models.CompleteAsync(ModelTask.Chat, messages, options, cancellationToken, _tools.Reset);
+        }
+        catch (ServiceUnavailableException)
+        {
+            _metrics.RecordFailure();
+            _logger.LogWarning("Assistant could not answer: no model available after {Elapsed} ms", stopwatch.ElapsedMilliseconds);
+            throw;
+        }
+
+        stopwatch.Stop();
+        var reply = NormalisePunctuation(completion.Text).Trim();
+        if (reply.Length == 0)
+        {
+            reply = "I could not find an answer. Please describe the equipment you need and the dates.";
+        }
+        else if (reply.Length > MaxReplyLength)
+        {
+            reply = reply[..MaxReplyLength];
+        }
+
+        _metrics.RecordAnswer(stopwatch.ElapsedMilliseconds, completion.UsedFallback, completion.InputTokens, completion.OutputTokens, _tools.ToolsUsed);
+        _logger.LogInformation(
+            "Assistant answered with {Model} (fallback {UsedFallback}) in {Elapsed} ms; question {QuestionLength} characters, history {HistoryCount} messages, tools {Tools}, reply {ReplyLength} characters, tokens {InputTokens}/{OutputTokens}",
+            completion.Model,
+            completion.UsedFallback,
+            stopwatch.ElapsedMilliseconds,
+            question.Length,
+            request.Messages.Count - 1,
+            _tools.ToolsUsed,
+            reply.Length,
+            completion.InputTokens,
+            completion.OutputTokens);
+
+        return new AssistantReply(
+            reply,
+            AssistantOutcomes.Answered,
+            _tools.Items,
+            _tools.ToolsUsed,
+            completion.Model,
+            completion.UsedFallback,
+            _tools.RequestedFrom,
+            _tools.RequestedTo);
+    }
+
+    public AssistantMetricsResponse GetMetrics() => _metrics.Snapshot();
+
+    /// <summary>Replaces typographic dashes, quotes and special spaces of model output with plain characters.</summary>
+    internal static string NormalisePunctuation(string text) =>
+        text.Replace('–', '-').Replace('—', '-').Replace('‑', '-').Replace('‐', '-')
+            .Replace(' ', ' ').Replace(' ', ' ').Replace(' ', ' ')
+            .Replace('‘', '\'').Replace('’', '\'').Replace('“', '"').Replace('”', '"');
+
+    /// <summary>
+    /// Every message of the conversation goes through the pattern filter, because the client sends the whole history
+    /// and could hide instructions in earlier messages; the guard model scores the new question.
+    /// </summary>
+    private async Task<bool> IsInjectionAsync(AssistantRequest request, string question, CancellationToken cancellationToken)
+    {
+        if (request.Messages.Any(message => PromptInjectionFilter.IsSuspicious(message.Content)))
+        {
+            return true;
+        }
+
+        var score = await _models.ScoreInjectionAsync(question, cancellationToken);
+        return score >= InjectionThreshold;
+    }
+}

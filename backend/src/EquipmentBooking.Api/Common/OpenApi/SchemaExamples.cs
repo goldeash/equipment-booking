@@ -1,4 +1,5 @@
 using EquipmentBooking.Application.Approval;
+using EquipmentBooking.Application.Assistant;
 using EquipmentBooking.Application.Auth;
 using EquipmentBooking.Application.Bookings;
 using EquipmentBooking.Application.Catalogue;
@@ -155,6 +156,31 @@ internal static class SchemaExamples
         [typeof(CreateUserRequest)] = new CreateUserRequest("new.colleague@company.example", "Alex Morgan", "employee", 1, "Initial-password-2026"),
         [typeof(UpdateUserRequest)] = new UpdateUserRequest("Emma Clarke", "manager", 1, true),
         [typeof(SetPasswordRequest)] = new SetPasswordRequest("New-password-2026"),
+        [typeof(AssistantRequest)] = new AssistantRequest([new AssistantMessage("user", "I need a camera for a customer interview from 1 to 3 December")]),
+        [typeof(AssistantMessage)] = new AssistantMessage("user", "I need a camera for a customer interview from 1 to 3 December"),
+        [typeof(AssistantReply)] = new AssistantReply(
+            "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+            "answered",
+            [new AssistantItemReference(46, "EQ-CAM-003", "Canon EOS R50", "Cameras")],
+            ["search_catalogue", "get_item_details"],
+            "openai/gpt-oss-120b",
+            false,
+            StartDate,
+            EndDate),
+        [typeof(AssistantItemReference)] = new AssistantItemReference(46, "EQ-CAM-003", "Canon EOS R50", "Cameras"),
+        [typeof(AssistantMetricsResponse)] = new AssistantMetricsResponse(
+            RequestedAt,
+            42,
+            38,
+            3,
+            1,
+            2,
+            1840,
+            6210,
+            61200,
+            9300,
+            new Dictionary<string, long> { ["search_catalogue"] = 35, ["get_item_details"] = 14, ["get_booked_periods"] = 9, ["list_categories"] = 4 },
+            new Dictionary<string, long> { ["match"] = 12, ["no_match"] = 5, ["unavailable"] = 1 }),
     };
 
     public static bool TryGet(Type type, out object example) => Examples.TryGetValue(type, out example!);

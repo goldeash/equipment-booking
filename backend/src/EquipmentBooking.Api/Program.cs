@@ -60,8 +60,9 @@ try
     app.UseHttpsRedirection();
     app.UseSpaStaticFiles();
     app.UseCors(CorsSettings.PolicyName);
-    app.UseRateLimiter();
     app.UseAuthentication();
+    // After authentication, so limits can be partitioned by the signed in user.
+    app.UseRateLimiter();
     app.UseAuthorization();
 
     app.MapApiDocumentation();

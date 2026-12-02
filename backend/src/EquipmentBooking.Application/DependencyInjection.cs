@@ -1,4 +1,5 @@
 using EquipmentBooking.Application.Approval;
+using EquipmentBooking.Application.Assistant;
 using EquipmentBooking.Application.Auth;
 using EquipmentBooking.Application.Bookings;
 using EquipmentBooking.Application.Catalogue;
@@ -39,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<MaintenanceService>();
         services.AddScoped<UserAdminService>();
         services.AddScoped<RetentionService>();
+        services.AddScoped<AssistantTools>();
+        services.AddScoped<AssistantService>();
+        services.AddSingleton<AssistantMetrics>();
 
         services.AddSingleton<IApprovalPolicyCheck, OrganisationAutoApprovalCheck>();
         services.AddSingleton<IApprovalPolicyCheck, CategoryAutoApprovalCheck>();

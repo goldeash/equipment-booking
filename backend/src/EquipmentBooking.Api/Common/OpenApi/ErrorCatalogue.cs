@@ -29,6 +29,12 @@ internal static class ErrorCatalogue
         ["GET /api/v1/me/bookings"] = [Invalid("status", "'Status' must be one of: requested, approved, declined, cancelled, issued, returned, overdue.")],
         ["PUT /api/v1/me/notifications/{id}/read-state"] = [NotFound("Notification", 5120)],
 
+        ["POST /api/v1/assistant/replies"] =
+        [
+            Invalid("messages[0].content", "The message must not be empty."),
+            new(503, ErrorCodes.AssistantUnavailable, "Service unavailable", "The assistant is temporarily unavailable. Please try again in a minute or use the catalogue search."),
+        ],
+
         ["GET /api/v1/equipment"] = [Invalid("availableTo", "Both 'availableFrom' and 'availableTo' must be given.")],
         ["GET /api/v1/equipment/{id}"] = [NotFound("Equipment item", 46)],
         ["GET /api/v1/equipment/{id}/booked-periods"] = [Invalid("to", "The range must not exceed 366 days."), NotFound("Equipment item", 46)],
