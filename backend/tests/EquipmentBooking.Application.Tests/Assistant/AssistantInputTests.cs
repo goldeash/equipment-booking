@@ -85,6 +85,13 @@ public sealed class AssistantInputTests
     }
 
     [Fact]
+    public void Inventory_numbers_are_found_in_the_reply_but_dates_and_words_are_not()
+    {
+        AssistantItemLinks.Candidates("Canon EOS R50 (EQ-CAM-005), eq-cam-005 again, Wi-Fi, 7-13 Dec, 2026-12-08 and EQ-HEAD-001.")
+            .ShouldBe(["EQ-CAM-005", "EQ-HEAD-001"]);
+    }
+
+    [Fact]
     public void The_catalogue_prompt_states_the_date_and_the_rules()
     {
         var prompt = AssistantPrompts.CatalogueSystemPrompt(new DateOnly(2026, 12, 2), "Europe/Vilnius");

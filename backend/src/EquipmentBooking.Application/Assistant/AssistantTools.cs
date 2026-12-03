@@ -9,7 +9,7 @@ namespace EquipmentBooking.Application.Assistant;
 /// <summary>
 /// Tools the model may call while answering. Every tool is read only and uses the same queries and access rules
 /// as the catalogue pages; errors are returned to the model as text so it can explain them or ask again.
-/// One instance serves one request and records the items and tools it used.
+/// One instance serves one request and records the tools it used and the dates of the last search.
 /// </summary>
 public sealed class AssistantTools
 {
@@ -18,7 +18,6 @@ public sealed class AssistantTools
 
     private readonly EquipmentQueries _equipment;
     private readonly CatalogueAdminService _catalogue;
-    private readonly List<AssistantItemReference> _items = [];
     private readonly List<string> _toolsUsed = [];
 
     public AssistantTools(EquipmentQueries equipment, CatalogueAdminService catalogue)
@@ -26,8 +25,6 @@ public sealed class AssistantTools
         _equipment = equipment;
         _catalogue = catalogue;
     }
-
-    public IReadOnlyList<AssistantItemReference> Items => _items;
 
     public IReadOnlyList<string> ToolsUsed => _toolsUsed;
 
@@ -39,7 +36,6 @@ public sealed class AssistantTools
     /// <summary>Discards what a failed model attempt collected, before the next model of the chain starts.</summary>
     public void Reset()
     {
-        _items.Clear();
         _toolsUsed.Clear();
         RequestedFrom = null;
         RequestedTo = null;
@@ -98,14 +94,21 @@ public sealed class AssistantTools
                 RequestedTo = to;
             }
 
-            foreach (var item in page.Items)
+            string? hint = null;
+            if (page.TotalCount == 0)
             {
-                Remember(item.Id, item.InventoryNumber, item.Name, item.CategoryName);
+                var anyDates = from is null
+                    ? page
+                    : await _equipment.SearchAsync(new EquipmentListQuery { Q = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim(), CategoryId = categoryId, PageSize = 1 }, cancellationToken);
+                hint = anyDates.TotalCount == 0
+                    ? "The catalogue has no item that matches this search on any dates. Say that the catalogue does not have such an item."
+                    : $"Matching items exist, but none is free for the whole range of {to!.Value.DayNumber - from!.Value.DayNumber + 1} days. Compare the range with the longest loan of the category from list_categories before you suggest other dates.";
             }
 
             return new
             {
                 totalMatches = page.TotalCount,
+                hint,
                 items = page.Items.Select(item => new
                 {
                     item.Id,
@@ -134,7 +137,6 @@ public sealed class AssistantTools
         try
         {
             var item = await _equipment.GetAsync(itemId, cancellationToken);
-            Remember(item.Id, item.InventoryNumber, item.Name, item.Category.Name);
             return new
             {
                 item.Id,
@@ -204,14 +206,6 @@ public sealed class AssistantTools
             specialised = category.IsSpecialised,
             category.UsageGuidelines,
         });
-    }
-
-    private void Remember(long id, string inventoryNumber, string name, string categoryName)
-    {
-        if (_items.Count < MaxItems && _items.All(item => item.Id != id))
-        {
-            _items.Add(new AssistantItemReference(id, inventoryNumber, name, categoryName));
-        }
     }
 
     private static bool TryParseRange(string? from, string? to, out DateOnly? start, out DateOnly? end, out string? error)

@@ -12,7 +12,7 @@ namespace EquipmentBooking.Application.Assistant;
 /// <summary>
 /// Catalogue assistant (US-20, US-21, US-23): validates the conversation, screens the new message for prompt injection, builds
 /// the prompt with the current date, lets the model answer with read only catalogue tools and returns the reply
-/// with the items it looked up. Logs and metrics record lengths, tools, models and times, never message texts.
+/// with links to the items whose inventory numbers it names. Logs and metrics record lengths, tools, models and times, never message texts.
 /// </summary>
 public sealed class AssistantService
 {
@@ -21,6 +21,7 @@ public sealed class AssistantService
 
     private readonly ILanguageModelGateway _models;
     private readonly AssistantTools _tools;
+    private readonly AssistantItemLinks _links;
     private readonly OrganisationCalendar _calendar;
     private readonly AssistantMetrics _metrics;
     private readonly IValidator<AssistantRequest> _validator;
@@ -29,6 +30,7 @@ public sealed class AssistantService
     public AssistantService(
         ILanguageModelGateway models,
         AssistantTools tools,
+        AssistantItemLinks links,
         OrganisationCalendar calendar,
         AssistantMetrics metrics,
         IValidator<AssistantRequest> validator,
@@ -36,6 +38,7 @@ public sealed class AssistantService
     {
         _models = models;
         _tools = tools;
+        _links = links;
         _calendar = calendar;
         _metrics = metrics;
         _validator = validator;
@@ -99,6 +102,7 @@ public sealed class AssistantService
             reply = reply[..MaxReplyLength];
         }
 
+        var items = await _links.FindMentionedAsync(reply, cancellationToken);
         _metrics.RecordAnswer(stopwatch.ElapsedMilliseconds, completion.UsedFallback, completion.InputTokens, completion.OutputTokens, _tools.ToolsUsed);
         _logger.LogInformation(
             "Assistant answered with {Model} (fallback {UsedFallback}) in {Elapsed} ms; question {QuestionLength} characters, history {HistoryCount} messages, tools {Tools}, reply {ReplyLength} characters, tokens {InputTokens}/{OutputTokens}",
@@ -115,7 +119,7 @@ public sealed class AssistantService
         return new AssistantReply(
             reply,
             AssistantOutcomes.Answered,
-            _tools.Items,
+            items,
             _tools.ToolsUsed,
             completion.Model,
             completion.UsedFallback,

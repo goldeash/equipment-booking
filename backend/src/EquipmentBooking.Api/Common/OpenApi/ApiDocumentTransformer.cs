@@ -156,7 +156,7 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         document.Info = new OpenApiInfo
         {
             Title = "Equipment Booking API",
-            Version = "1.2.0",
+            Version = "1.2.1",
             Description = "REST API of the equipment reservation and inventory management system. Employees search the catalogue and "
                 + "request items for date ranges, department managers decide routed requests, administrators issue and receive items "
                 + "and manage the catalogue. All requests and responses use JSON; errors follow RFC 9457 problem details with a stable "

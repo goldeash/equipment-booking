@@ -42,6 +42,30 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task Inventory_numbers_in_the_reply_become_links_without_a_tool_call()
+    {
+        var model = new ScriptedModel { Reply = "Take Test camera 2 (eq-tst-002) or Test camera 1 (EQ-TST-001) from 2026-12-08, not the Phantom (EQ-NOPE-999)." };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("And the link?"), Cancellation));
+
+        reply.ToolsUsed.ShouldBeEmpty();
+        reply.Items.Select(item => item.InventoryNumber).ShouldBe(["EQ-TST-002", "EQ-TST-001"]);
+    }
+
+    [Fact]
+    public async Task An_empty_search_tells_the_model_that_the_catalogue_has_no_such_item()
+    {
+        var model = new ScriptedModel { Keyword = "teleporter", Category = null, ItemId = 999999 };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+        var from = Today.AddDays(70);
+
+        await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"A teleporter from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}"), Cancellation);
+
+        model.ToolResults[0].ShouldContain("no item that matches this search on any dates");
+    }
+
+    [Fact]
     public async Task Tool_errors_are_returned_to_the_model_as_text()
     {
         var model = new ScriptedModel { ItemId = 999999, Category = "Submarines" };
@@ -168,9 +192,13 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
 
         public long ItemId { get; init; }
 
-        public string Category { get; init; } = "Cameras";
+        public string? Category { get; init; } = "Cameras";
+
+        public string? Keyword { get; init; }
 
         public double InjectionScore { get; init; }
+
+        public string? Reply { get; init; }
 
         public string SystemPrompt { get; private set; } = string.Empty;
 
@@ -183,12 +211,17 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
             beforeAttempt?.Invoke();
             Calls++;
             SystemPrompt = messages[0].Text;
+            if (Reply is not null)
+            {
+                return new ModelCompletion(Reply, "scripted-model", false, 100, 20);
+            }
+
             var question = messages[^1].Text;
             var dates = System.Text.RegularExpressions.Regex.Matches(question, @"\d{4}-\d{2}-\d{2}").Select(match => match.Value).ToArray();
             var tools = options.Tools!.OfType<AIFunction>().ToDictionary(tool => tool.Name);
 
             var search = await tools["search_catalogue"].InvokeAsync(
-                new AIFunctionArguments { ["keyword"] = null, ["category"] = Category, ["availableFrom"] = dates.ElementAtOrDefault(0), ["availableTo"] = dates.ElementAtOrDefault(1) },
+                new AIFunctionArguments { ["keyword"] = Keyword, ["category"] = Category, ["availableFrom"] = dates.ElementAtOrDefault(0), ["availableTo"] = dates.ElementAtOrDefault(1) },
                 cancellationToken);
             ToolResults.Add(Serialize(search));
             var itemId = ItemId != 0 ? ItemId : FirstItemId(ToolResults[0]);
@@ -198,7 +231,9 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
                 new AIFunctionArguments { ["itemId"] = itemId, ["from"] = today.ToString("yyyy-MM-dd"), ["to"] = today.AddDays(30).ToString("yyyy-MM-dd") },
                 cancellationToken)));
             ToolResults.Add(Serialize(await tools["list_categories"].InvokeAsync(new AIFunctionArguments(), cancellationToken)));
-            return new ModelCompletion("Found these items for you.", "scripted-model", false, 100, 20);
+            var numbers = System.Text.RegularExpressions.Regex.Matches(ToolResults[0], "\"inventoryNumber\":\\s*\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                .Select(match => $"- Test camera ({match.Groups[1].Value})");
+            return new ModelCompletion("Found these items for you:\n" + string.Join("\n", numbers), "scripted-model", false, 100, 20);
         }
 
         public Task<double?> ScoreInjectionAsync(string text, CancellationToken cancellationToken) => Task.FromResult<double?>(InjectionScore);
