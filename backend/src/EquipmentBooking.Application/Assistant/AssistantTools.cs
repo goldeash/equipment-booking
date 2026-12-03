@@ -51,7 +51,7 @@ public sealed class AssistantTools
 
     [Description("Searches the catalogue.")]
     public async Task<object> SearchCatalogueAsync(
-        [Description("Keyword such as camera, laptop or projector; empty to list all items.")] string? keyword = null,
+        [Description("Keyword in English, because the catalogue is in English, such as camera, headset or projector; translate words of other languages; empty to list all items.")] string? keyword = null,
         [Description("Exact or partial category name, for example Cameras.")] string? category = null,
         [Description("First day the item must be free, YYYY-MM-DD. Give it together with availableTo.")] string? availableFrom = null,
         [Description("Last day the item must be free, YYYY-MM-DD, inclusive.")] string? availableTo = null,

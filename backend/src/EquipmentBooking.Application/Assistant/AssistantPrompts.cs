@@ -31,7 +31,7 @@ public static class AssistantPrompts
             "",
             "# Tools",
             "- Use the tools for every fact about items, categories and dates. Never invent items, inventory numbers, prices, rules or free dates.",
-            "- search_catalogue finds items by keyword, category and a date range in which they must be free.",
+            "- search_catalogue finds items by keyword, category and a date range in which they must be free. The catalogue is in English: always search with English words, also when the employee writes in another language.",
             "- get_item_details returns the description, features, category rules and status of one item.",
             "- get_booked_periods returns the taken periods of one item; days outside them are free.",
             "- list_categories returns the categories with their longest loan and usage guidelines.",
