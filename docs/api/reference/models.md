@@ -263,7 +263,7 @@ Reply of the assistant.
 |---|---|---|---|
 | reply | string | yes | Text of the reply in Markdown. |
 | outcome | string | yes | answered when the model replied, refused when the message was rejected before it reached the model. Allowed values: `answered`, `refused`. |
-| items | array of [AssistantItemReference](models.md#assistantitemreference) | yes | Catalogue items the assistant looked up, at most 6, for links in the user interface. |
+| items | array of [AssistantItemReference](models.md#assistantitemreference) | yes | Existing catalogue items whose inventory numbers the reply names, in the order of the text, at most 6, for links in the user interface. |
 | toolsUsed | array of string | yes | Names of the tools the model called to answer, in order. |
 | model | string, nullable | yes | Model that produced the reply; null for a refusal. |
 | usedFallback | boolean | yes | True when the primary model was unavailable and the fallback model answered. |

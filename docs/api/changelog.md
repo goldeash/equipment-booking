@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.2.1 (2026-12-03)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: `items` now lists the existing catalogue items whose inventory numbers the reply names, in the order of the text. An item named again in a follow-up question is linked without a new tool call; an inventory number that does not exist is not linked.
+
 ## 1.2.0 (2026-12-02)
 
 ### Endpoints
