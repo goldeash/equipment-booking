@@ -88,6 +88,8 @@ export default function AssistantMetricsPage() {
               <Stat label="Refused (injection)" value={data.refused} />
               <Stat label="Failed" value={data.failed} />
               <Stat label="Fallback answers" value={data.fallbackAnswers} />
+              <Stat label="Corrected after check" value={data.correctedAnswers} />
+              <Stat label="Still wrong after check" value={data.unresolvedAnswers} />
               <Stat
                 label="Average answer"
                 value={`${(data.averageResponseMilliseconds / 1000).toFixed(1)} s`}

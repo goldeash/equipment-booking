@@ -303,6 +303,8 @@ export interface AssistantMetrics {
   refused: number
   failed: number
   fallbackAnswers: number
+  correctedAnswers: number
+  unresolvedAnswers: number
   averageResponseMilliseconds: number
   maxResponseMilliseconds: number
   inputTokens: number
