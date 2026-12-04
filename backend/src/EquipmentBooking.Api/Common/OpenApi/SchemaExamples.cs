@@ -175,11 +175,13 @@ internal static class SchemaExamples
             3,
             1,
             2,
+            4,
+            0,
             1840,
             6210,
             61200,
             9300,
-            new Dictionary<string, long> { ["search_catalogue"] = 35, ["get_item_details"] = 14, ["get_booked_periods"] = 9, ["list_categories"] = 4 },
+            new Dictionary<string, long> { ["search_catalogue"] = 35, ["get_item_details"] = 14, ["get_booked_periods"] = 9, ["list_categories"] = 4, ["list_locations_and_features"] = 1 },
             new Dictionary<string, long> { ["match"] = 12, ["no_match"] = 5, ["unavailable"] = 1 }),
     };
 

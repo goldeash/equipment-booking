@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<RetentionService>();
         services.AddScoped<AssistantTools>();
         services.AddScoped<AssistantItemLinks>();
+        services.AddScoped<AssistantAnswerVerifier>();
         services.AddScoped<AssistantService>();
         services.AddSingleton<AssistantMetrics>();
 

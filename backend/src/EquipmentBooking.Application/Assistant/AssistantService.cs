@@ -22,6 +22,7 @@ public sealed class AssistantService
     private readonly ILanguageModelGateway _models;
     private readonly AssistantTools _tools;
     private readonly AssistantItemLinks _links;
+    private readonly AssistantAnswerVerifier _verifier;
     private readonly OrganisationCalendar _calendar;
     private readonly AssistantMetrics _metrics;
     private readonly IValidator<AssistantRequest> _validator;
@@ -31,6 +32,7 @@ public sealed class AssistantService
         ILanguageModelGateway models,
         AssistantTools tools,
         AssistantItemLinks links,
+        AssistantAnswerVerifier verifier,
         OrganisationCalendar calendar,
         AssistantMetrics metrics,
         IValidator<AssistantRequest> validator,
@@ -39,6 +41,7 @@ public sealed class AssistantService
         _models = models;
         _tools = tools;
         _links = links;
+        _verifier = verifier;
         _calendar = calendar;
         _metrics = metrics;
         _validator = validator;
@@ -91,21 +94,57 @@ public sealed class AssistantService
             throw;
         }
 
-        stopwatch.Stop();
-        var reply = NormalisePunctuation(completion.Text).Trim();
+        var reply = Clean(completion.Text);
+        var inputTokens = completion.InputTokens;
+        var outputTokens = completion.OutputTokens;
+        var issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+        var corrected = false;
+        if (issues.Count > 0)
+        {
+            _logger.LogInformation("Assistant draft has {IssueCount} problems ({Kinds}); asking the model to correct it", issues.Count, issues.Select(issue => issue.Kind).Distinct());
+            messages.Add(new ChatMessage(ChatRole.Assistant, reply));
+            messages.Add(new ChatMessage(ChatRole.System, AssistantPrompts.CorrectionPrompt(issues.Select(issue => issue.Instruction))));
+            try
+            {
+                var correction = await _models.CompleteAsync(ModelTask.Chat, messages, options, cancellationToken);
+                var correctedReply = Clean(correction.Text);
+                if (correctedReply.Length > 0)
+                {
+                    reply = correctedReply;
+                    completion = correction;
+                    corrected = true;
+                }
+
+                inputTokens = (inputTokens ?? 0) + (correction.InputTokens ?? 0);
+                outputTokens = (outputTokens ?? 0) + (correction.OutputTokens ?? 0);
+                issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+            }
+            catch (ServiceUnavailableException)
+            {
+                _logger.LogWarning("Assistant draft could not be corrected: no model available");
+            }
+
+            reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
+            var stillNotFree = issues.Where(issue => issue.Kind == AnswerIssueKinds.NotFree).Select(issue => issue.InventoryNumber).ToList();
+            if (stillNotFree.Count > 0)
+            {
+                reply += $"\n\nNot free for the whole requested period: {string.Join(", ", stillNotFree)}. Check the free dates on the item page.";
+            }
+
+            _metrics.RecordCorrection(issues.Count == 0);
+        }
+
         if (reply.Length == 0)
         {
             reply = "I could not find an answer. Please describe the equipment you need and the dates.";
         }
-        else if (reply.Length > MaxReplyLength)
-        {
-            reply = reply[..MaxReplyLength];
-        }
 
+        stopwatch.Stop();
         var items = await _links.FindMentionedAsync(reply, cancellationToken);
-        _metrics.RecordAnswer(stopwatch.ElapsedMilliseconds, completion.UsedFallback, completion.InputTokens, completion.OutputTokens, _tools.ToolsUsed);
+        _metrics.RecordAnswer(stopwatch.ElapsedMilliseconds, completion.UsedFallback, inputTokens, outputTokens, _tools.ToolsUsed);
         _logger.LogInformation(
-            "Assistant answered with {Model} (fallback {UsedFallback}) in {Elapsed} ms; question {QuestionLength} characters, history {HistoryCount} messages, tools {Tools}, reply {ReplyLength} characters, tokens {InputTokens}/{OutputTokens}",
+            "Assistant answered with prompt {PromptVersion} and {Model} (fallback {UsedFallback}) in {Elapsed} ms; question {QuestionLength} characters, history {HistoryCount} messages, tools {Tools}, reply {ReplyLength} characters, corrected {Corrected}, tokens {InputTokens}/{OutputTokens}",
+            AssistantPrompts.CatalogueVersion,
             completion.Model,
             completion.UsedFallback,
             stopwatch.ElapsedMilliseconds,
@@ -113,8 +152,9 @@ public sealed class AssistantService
             request.Messages.Count - 1,
             _tools.ToolsUsed,
             reply.Length,
-            completion.InputTokens,
-            completion.OutputTokens);
+            corrected,
+            inputTokens,
+            outputTokens);
 
         return new AssistantReply(
             reply,
@@ -128,6 +168,12 @@ public sealed class AssistantService
     }
 
     public AssistantMetricsResponse GetMetrics() => _metrics.Snapshot();
+
+    private static string Clean(string text)
+    {
+        var reply = NormalisePunctuation(text).Trim();
+        return reply.Length > MaxReplyLength ? reply[..MaxReplyLength] : reply;
+    }
 
     /// <summary>Replaces typographic dashes, quotes and special spaces of model output with plain characters.</summary>
     internal static string NormalisePunctuation(string text) =>

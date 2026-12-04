@@ -13,6 +13,8 @@ public sealed class AssistantMetrics
     private long _refused;
     private long _failed;
     private long _fallbacks;
+    private long _corrected;
+    private long _unresolved;
     private long _totalMilliseconds;
     private long _maxMilliseconds;
     private long _inputTokens;
@@ -53,6 +55,15 @@ public sealed class AssistantMetrics
         }
     }
 
+    public void RecordCorrection(bool resolved)
+    {
+        Interlocked.Increment(ref _corrected);
+        if (!resolved)
+        {
+            Interlocked.Increment(ref _unresolved);
+        }
+    }
+
     public void RecordPurposeCheck(string result) => _purposeChecks.AddOrUpdate(result, 1, (_, count) => count + 1);
 
     public AssistantMetricsResponse Snapshot()
@@ -65,6 +76,8 @@ public sealed class AssistantMetrics
             Interlocked.Read(ref _refused),
             Interlocked.Read(ref _failed),
             Interlocked.Read(ref _fallbacks),
+            Interlocked.Read(ref _corrected),
+            Interlocked.Read(ref _unresolved),
             answered == 0 ? 0 : Interlocked.Read(ref _totalMilliseconds) / answered,
             Interlocked.Read(ref _maxMilliseconds),
             Interlocked.Read(ref _inputTokens),

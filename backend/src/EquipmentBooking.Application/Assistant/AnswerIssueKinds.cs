@@ -1,0 +1,12 @@
+namespace EquipmentBooking.Application.Assistant;
+
+/// <summary>Kinds of problems that the server finds in a drafted answer.</summary>
+public static class AnswerIssueKinds
+{
+    public const string UnknownItem = "unknown_item";
+    public const string WrongName = "wrong_name";
+    public const string NotLookedUp = "not_looked_up";
+    public const string NotFree = "not_free";
+    public const string WrongLanguage = "wrong_language";
+    public const string WrongRule = "wrong_rule";
+}

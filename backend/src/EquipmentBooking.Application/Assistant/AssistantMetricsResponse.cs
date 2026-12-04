@@ -7,6 +7,8 @@ namespace EquipmentBooking.Application.Assistant;
 /// <param name="Refused">Messages rejected by the injection filter or the guard model.</param>
 /// <param name="Failed">Messages that no model could answer.</param>
 /// <param name="FallbackAnswers">Answers given by the fallback model.</param>
+/// <param name="CorrectedAnswers">Answers whose draft failed the check against the database and was written again.</param>
+/// <param name="UnresolvedAnswers">Corrected answers that still failed the check; names were fixed by the server and a warning was added.</param>
 /// <param name="AverageResponseMilliseconds">Average time to answer, in milliseconds.</param>
 /// <param name="MaxResponseMilliseconds">Longest time to answer, in milliseconds.</param>
 /// <param name="InputTokens">Prompt tokens used.</param>
@@ -20,6 +22,8 @@ public sealed record AssistantMetricsResponse(
     long Refused,
     long Failed,
     long FallbackAnswers,
+    long CorrectedAnswers,
+    long UnresolvedAnswers,
     long AverageResponseMilliseconds,
     long MaxResponseMilliseconds,
     long InputTokens,
