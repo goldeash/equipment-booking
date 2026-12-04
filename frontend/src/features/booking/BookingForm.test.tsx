@@ -24,6 +24,37 @@ async function submitWithPurpose(purpose: string) {
 }
 
 describe('BookingForm', () => {
+  it('allows a one day booking chosen in the calendar', async () => {
+    let body: unknown
+    server.use(
+      http.post('http://localhost/api/v1/bookings', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ id: 42 }, { status: 201 })
+      }),
+    )
+    renderWithProviders(<BookingForm equipmentItemId={7} bookedPeriods={[]} />)
+    const user = userEvent.setup()
+    const day = dayjs().add(2, 'day')
+
+    await user.click(screen.getByRole('button', { name: /dates/i }))
+    if (day.month() !== dayjs().month()) {
+      await user.click(screen.getByRole('button', { name: /next/i }))
+    }
+    const cell = await screen.findByRole('button', { name: day.format('D MMMM YYYY') })
+    await user.click(cell)
+    await user.click(cell)
+    await submitWithPurpose('Client presentation')
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        equipmentItemId: 7,
+        startDate: day.format('YYYY-MM-DD'),
+        endDate: day.format('YYYY-MM-DD'),
+        purpose: 'Client presentation',
+      }),
+    )
+  })
+
   it('shows the validation message next to the purpose field', async () => {
     renderWithProviders(<BookingForm equipmentItemId={7} bookedPeriods={[]} initialRange={range} />)
     const user = userEvent.setup()

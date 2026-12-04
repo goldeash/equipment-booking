@@ -194,6 +194,7 @@ function ChangeDatesModal({ booking, opened, onClose, onChanged }: ChangeDatesMo
         </Text>
         <DatePickerInput
           type="range"
+          allowSingleDateInRange
           label="New dates"
           minDate={new Date()}
           excludeDate={(date) => isBlocked(date, takenPeriods)}

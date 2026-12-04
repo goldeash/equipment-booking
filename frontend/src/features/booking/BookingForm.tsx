@@ -80,6 +80,7 @@ export function BookingForm({ equipmentItemId, bookedPeriods, initialRange }: Bo
           render={({ field }) => (
             <DatePickerInput
               type="range"
+              allowSingleDateInRange
               label="Dates"
               placeholder="Choose the first and the last day"
               minDate={new Date()}
