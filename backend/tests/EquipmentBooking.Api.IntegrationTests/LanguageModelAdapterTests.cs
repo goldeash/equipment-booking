@@ -146,6 +146,37 @@ public sealed class LanguageModelAdapterTests
     private static OpenAiCompatibleGateway Gateway(FakeProvider provider) =>
         new(Microsoft.Extensions.Options.Options.Create(Options), NullLogger<OpenAiCompatibleGateway>.Instance, new FakeHttpClientFactory(provider));
 
+    [Fact]
+    public async Task A_short_rate_limit_is_waited_out_on_the_same_model()
+    {
+        var calls = 0;
+        var provider = new FakeProvider(model => model == "primary-model" && calls++ == 0 ? RateLimited("0.2") : Completion(model, "After the wait"));
+
+        var completion = await Gateway(provider).CompleteAsync(ModelTask.Chat, [new ChatMessage(ChatRole.User, "Hi")], new ChatOptions(), Cancellation);
+
+        completion.Model.ShouldBe("primary-model");
+        completion.UsedFallback.ShouldBeFalse();
+        provider.RequestedModels.ShouldBe(["primary-model", "primary-model"]);
+    }
+
+    [Fact]
+    public async Task A_long_rate_limit_moves_to_the_next_model_without_waiting()
+    {
+        var provider = new FakeProvider(model => model == "primary-model" ? RateLimited("30") : Completion(model, "Fallback answer"));
+
+        var completion = await Gateway(provider).CompleteAsync(ModelTask.Chat, [new ChatMessage(ChatRole.User, "Hi")], new ChatOptions(), Cancellation);
+
+        completion.Model.ShouldBe("fallback-model");
+        provider.RequestedModels.ShouldBe(["primary-model", "fallback-model"]);
+    }
+
+    private static HttpResponseMessage RateLimited(string retryAfterSeconds)
+    {
+        var response = Status(HttpStatusCode.TooManyRequests);
+        response.Headers.TryAddWithoutValidation("retry-after", retryAfterSeconds);
+        return response;
+    }
+
     private static HttpResponseMessage Status(HttpStatusCode status) =>
         new(status) { Content = new StringContent("{\"error\":{\"message\":\"failure\"}}", Encoding.UTF8, "application/json") };
 

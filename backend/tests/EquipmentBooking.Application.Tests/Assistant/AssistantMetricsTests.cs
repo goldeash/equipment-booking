@@ -22,6 +22,8 @@ public sealed class AssistantMetricsTests
         metrics.RecordPurposeCheck("match");
         metrics.RecordPurposeCheck("match");
         metrics.RecordPurposeCheck("no_match");
+        metrics.RecordCorrection(resolved: true);
+        metrics.RecordCorrection(resolved: false);
 
         var snapshot = metrics.Snapshot();
 
@@ -30,6 +32,8 @@ public sealed class AssistantMetricsTests
         snapshot.Refused.ShouldBe(1);
         snapshot.Failed.ShouldBe(1);
         snapshot.FallbackAnswers.ShouldBe(1);
+        snapshot.CorrectedAnswers.ShouldBe(2);
+        snapshot.UnresolvedAnswers.ShouldBe(1);
         snapshot.AverageResponseMilliseconds.ShouldBe(2000);
         snapshot.MaxResponseMilliseconds.ShouldBe(3000);
         snapshot.InputTokens.ShouldBe(300);

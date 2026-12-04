@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EquipmentBooking.Api.IntegrationTests.Infrastructure;
 using EquipmentBooking.Application.Assistant;
 using EquipmentBooking.Application.Auth;
+using EquipmentBooking.Application.Catalogue;
 using EquipmentBooking.Application.Common.Abstractions;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
@@ -171,6 +173,147 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
         metrics.Messages.ShouldBeGreaterThanOrEqualTo(metrics.Answered + metrics.Refused);
     }
 
+    [Fact]
+    public async Task The_search_sorts_by_value_and_pages_through_all_matches()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var tools = scope.ServiceProvider.GetRequiredService<AssistantTools>();
+
+        var expensive = ToJson(await tools.SearchCatalogueAsync(category: "Cameras", sort: "-value", cancellationToken: Cancellation));
+        var cheap = ToJson(await tools.SearchCatalogueAsync(category: "Cameras", sort: "value", cancellationToken: Cancellation));
+        var second = ToJson(await tools.SearchCatalogueAsync(category: "Cameras", sort: "value", page: 2, cancellationToken: Cancellation));
+
+        expensive.GetProperty("items")[0].GetProperty("inventoryNumber").GetString().ShouldBe("EQ-TST-900");
+        expensive.GetProperty("items")[0].GetProperty("valueEur").GetDecimal().ShouldBe(4500m);
+        var cheapValues = cheap.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("valueEur").GetDecimal()).ToList();
+        cheapValues.ShouldAllBe(value => value == 300m);
+        cheap.GetProperty("totalPages").GetInt32().ShouldBe((int)Math.Ceiling(cheap.GetProperty("totalMatches").GetInt32() / 6.0));
+        var firstPage = Numbers(cheap);
+        Numbers(second).ShouldNotBeEmpty();
+        Numbers(second).Intersect(firstPage).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Ranking_by_free_days_matches_the_booked_periods_of_every_item()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var tools = scope.ServiceProvider.GetRequiredService<AssistantTools>();
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        (await BookAsync(employee, Data.CheapItemIds[26], Today.AddDays(3), Today.AddDays(4))).EnsureSuccessStatusCode();
+
+        var longest = ToJson(await tools.SearchCatalogueAsync(category: "Cameras", sort: "longestFreeRun", cancellationToken: Cancellation));
+        var earliest = ToJson(await tools.SearchCatalogueAsync(category: "Cameras", sort: "earliestFree", cancellationToken: Cancellation));
+
+        var runDays = longest.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("longestFreeRun").GetProperty("days").GetInt32()).ToList();
+        runDays.ShouldBe(runDays.OrderByDescending(days => days).ToList());
+        var firstFree = earliest.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("firstFreeDay").GetString()!).ToList();
+        firstFree.ShouldBe(firstFree.OrderBy(day => day, StringComparer.Ordinal).ToList());
+
+        var best = longest.GetProperty("items")[0];
+        var windowEnd = Today.AddDays(AssistantTools.AvailabilityWindowDays - 1);
+        var periods = await ReadAsync<List<BookedPeriod>>(await employee.GetAsync($"/api/v1/equipment/{best.GetProperty("id").GetInt64()}/booked-periods?from={Today:yyyy-MM-dd}&to={windowEnd:yyyy-MM-dd}", Cancellation));
+        best.GetProperty("longestFreeRun").GetProperty("days").GetInt32().ShouldBe(LongestRun(periods, Today, windowEnd));
+
+        var booked = ToJson(await tools.GetBookedPeriodsAsync(Data.CheapItemIds[26], $"{Today:yyyy-MM-dd}", $"{Today.AddDays(10):yyyy-MM-dd}", Cancellation));
+        booked.GetProperty("freePeriods").GetProperty("periods")[0].GetProperty("to").GetString().ShouldBe($"{Today.AddDays(2):yyyy-MM-dd}");
+        booked.GetProperty("freePeriods").GetProperty("periods")[1].GetProperty("from").GetString().ShouldBe($"{Today.AddDays(5):yyyy-MM-dd}");
+    }
+
+    [Fact]
+    public async Task Location_feature_and_sort_filters_are_resolved_by_name()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var tools = scope.ServiceProvider.GetRequiredService<AssistantTools>();
+
+        var byLocation = ToJson(await tools.SearchCatalogueAsync(location: "storage", cancellationToken: Cancellation));
+        var unknownLocation = ToJson(await tools.SearchCatalogueAsync(location: "Moon base", cancellationToken: Cancellation));
+        var unknownFeature = ToJson(await tools.SearchCatalogueAsync(features: "Teleport", cancellationToken: Cancellation));
+        var unknownSort = ToJson(await tools.SearchCatalogueAsync(sort: "random", cancellationToken: Cancellation));
+        var lists = ToJson(await tools.ListLocationsAndFeaturesAsync(Cancellation));
+
+        byLocation.GetProperty("items").EnumerateArray().ShouldAllBe(item => item.GetProperty("location").GetString() == "Storage room");
+        unknownLocation.GetProperty("error").GetString().ShouldBe("No location matches 'Moon base'.");
+        unknownLocation.GetProperty("locations").EnumerateArray().Select(item => item.GetString()).ShouldContain("Storage room");
+        unknownFeature.GetProperty("error").GetString().ShouldBe("No feature matches 'Teleport'.");
+        unknownSort.GetProperty("error").GetString()!.ShouldStartWith("Unknown sort 'random'.");
+        lists.GetProperty("locations").EnumerateArray().Select(item => item.GetString()).ShouldContain("Storage room");
+    }
+
+    [Fact]
+    public async Task A_wrong_item_name_is_sent_back_to_the_model_and_corrected()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- Cinema camera (EQ-TST-001)", "- Test camera 1 (EQ-TST-001)"]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera"), Cancellation));
+
+        reply.Reply.ShouldBe("- Test camera 1 (EQ-TST-001)");
+        model.Calls.ShouldBe(2);
+        model.Corrections.Single().ShouldContain("EQ-TST-001 is called \"Test camera 1\", not \"Cinema camera\".");
+        reply.Items.Single().InventoryNumber.ShouldBe("EQ-TST-001");
+    }
+
+    [Fact]
+    public async Task A_name_that_stays_wrong_after_the_correction_is_fixed_by_the_server()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- **Cinema camera** (EQ-TST-001)", "- **Cinema camera** (EQ-TST-001)"]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera"), Cancellation));
+
+        reply.Reply.ShouldBe("- **Test camera 1** (EQ-TST-001)");
+    }
+
+    [Fact]
+    public async Task An_item_offered_for_dates_on_which_it_is_taken_is_flagged()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var from = Today.AddDays(90);
+        (await BookAsync(employee, Data.CheapItemIds[27], from, from.AddDays(1))).EnsureSuccessStatusCode();
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- Test camera 28 (EQ-TST-028) is free.", "- Test camera 28 (EQ-TST-028) is free."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"Camera from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"EQ-TST-028 is not free for the whole range {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}");
+        model.Corrections.Single().ShouldContain("EQ-TST-028 was not returned by a tool in this answer.");
+        reply.Reply.ShouldEndWith("Not free for the whole requested period: EQ-TST-028. Check the free dates on the item page.");
+    }
+
+    [Fact]
+    public async Task Items_named_from_memory_or_invented_are_sent_back_to_the_model()
+    {
+        var model = new ScriptedModel { Replies = new(["- Test camera 1 (EQ-TST-001)\n- Phantom camera (EQ-NOPE-999)", "Please describe the dates."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("The same cameras as before"), Cancellation));
+
+        model.Corrections.Single().ShouldContain("EQ-TST-001 was not returned by a tool in this answer.");
+        model.Corrections.Single().ShouldContain("There is no item with the inventory number EQ-NOPE-999.");
+        reply.Reply.ShouldBe("Please describe the dates.");
+        reply.Items.ShouldBeEmpty();
+    }
+
+    private static JsonElement ToJson(object value) => JsonSerializer.SerializeToElement(value, Json);
+
+    private static List<string> Numbers(JsonElement result) =>
+        [.. result.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("inventoryNumber").GetString()!)];
+
+    private static int LongestRun(IEnumerable<BookedPeriod> periods, DateOnly from, DateOnly to)
+    {
+        var best = 0;
+        var run = 0;
+        var taken = periods.ToList();
+        for (var day = from; day <= to; day = day.AddDays(1))
+        {
+            var current = day;
+            run = taken.Any(period => period.StartDate <= current && (period.EndDate is null || period.EndDate >= current)) ? 0 : run + 1;
+            best = Math.Max(best, run);
+        }
+
+        return best;
+    }
+
     private static AssistantRequest Ask(string question) => new([new AssistantMessage(AssistantRoles.User, question)]);
 
     private Task<HttpClient> SignInWithModelAsync(ILanguageModelGateway model, string email) =>
@@ -200,6 +343,12 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
 
         public string? Reply { get; init; }
 
+        public Queue<string> Replies { get; init; } = new();
+
+        public bool SearchBeforeReply { get; init; }
+
+        public List<string> Corrections { get; } = [];
+
         public string SystemPrompt { get; private set; } = string.Empty;
 
         public List<string> ToolResults { get; } = [];
@@ -211,9 +360,24 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
             beforeAttempt?.Invoke();
             Calls++;
             SystemPrompt = messages[0].Text;
-            if (Reply is not null)
+            if (messages[^1].Role == ChatRole.System && Calls > 1)
             {
-                return new ModelCompletion(Reply, "scripted-model", false, 100, 20);
+                Corrections.Add(messages[^1].Text);
+            }
+
+            if (Replies.Count > 0 || Reply is not null)
+            {
+                if (SearchBeforeReply)
+                {
+                    var lastQuestion = messages.Last(message => message.Role == ChatRole.User).Text;
+                    var found = System.Text.RegularExpressions.Regex.Matches(lastQuestion, @"\d{4}-\d{2}-\d{2}").Select(match => match.Value).ToArray();
+                    var searchTool = options.Tools!.OfType<AIFunction>().Single(tool => tool.Name == "search_catalogue");
+                    ToolResults.Add(Serialize(await searchTool.InvokeAsync(
+                        new AIFunctionArguments { ["category"] = Category, ["availableFrom"] = found.ElementAtOrDefault(0), ["availableTo"] = found.ElementAtOrDefault(1) },
+                        cancellationToken)));
+                }
+
+                return new ModelCompletion(Replies.Count > 0 ? Replies.Dequeue() : Reply!, "scripted-model", false, 100, 20);
             }
 
             var question = messages[^1].Text;
@@ -231,8 +395,8 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
                 new AIFunctionArguments { ["itemId"] = itemId, ["from"] = today.ToString("yyyy-MM-dd"), ["to"] = today.AddDays(30).ToString("yyyy-MM-dd") },
                 cancellationToken)));
             ToolResults.Add(Serialize(await tools["list_categories"].InvokeAsync(new AIFunctionArguments(), cancellationToken)));
-            var numbers = System.Text.RegularExpressions.Regex.Matches(ToolResults[0], "\"inventoryNumber\":\\s*\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-                .Select(match => $"- Test camera ({match.Groups[1].Value})");
+            var numbers = System.Text.RegularExpressions.Regex.Matches(ToolResults[0], "\"inventoryNumber\":\\s*\"([^\"]+)\",\\s*\"name\":\\s*\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                .Select(match => $"- {match.Groups[2].Value} ({match.Groups[1].Value})");
             return new ModelCompletion("Found these items for you:\n" + string.Join("\n", numbers), "scripted-model", false, 100, 20);
         }
 
