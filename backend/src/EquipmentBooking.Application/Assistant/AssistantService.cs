@@ -108,16 +108,19 @@ public sealed class AssistantService
             {
                 var correction = await _models.CompleteAsync(ModelTask.Chat, messages, options, cancellationToken);
                 var correctedReply = Clean(correction.Text);
-                if (correctedReply.Length > 0)
+                inputTokens = (inputTokens ?? 0) + (correction.InputTokens ?? 0);
+                outputTokens = (outputTokens ?? 0) + (correction.OutputTokens ?? 0);
+                if (correctedReply.Length > 0 && !AssistantPrompts.EchoesCorrection(correctedReply))
                 {
                     reply = correctedReply;
                     completion = correction;
                     corrected = true;
+                    issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
                 }
-
-                inputTokens = (inputTokens ?? 0) + (correction.InputTokens ?? 0);
-                outputTokens = (outputTokens ?? 0) + (correction.OutputTokens ?? 0);
-                issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+                else
+                {
+                    _logger.LogWarning("Assistant correction was empty or repeated the check; the draft is kept");
+                }
             }
             catch (ServiceUnavailableException)
             {
@@ -125,10 +128,10 @@ public sealed class AssistantService
             }
 
             reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
-            var stillNotFree = issues.Where(issue => issue.Kind == AnswerIssueKinds.NotFree).Select(issue => issue.InventoryNumber).ToList();
-            if (stillNotFree.Count > 0)
+            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && _tools.RequestedFrom is { } from && _tools.RequestedTo is { } to)
             {
-                reply += $"\n\nNot free for the whole requested period: {string.Join(", ", stillNotFree)}. Check the free dates on the item page.";
+                // The text still offers taken items: replace it with the facts of the search instead of a contradiction.
+                reply = AssistantPrompts.FreeItemsAnswer(_tools.FreeInRequestedRange, from, to, AssistantAnswerVerifier.IsMostlyCyrillic(question));
             }
 
             _metrics.RecordCorrection(issues.Count == 0);

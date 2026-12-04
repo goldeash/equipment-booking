@@ -229,7 +229,7 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
         var unknownLocation = ToJson(await tools.SearchCatalogueAsync(location: "Moon base", cancellationToken: Cancellation));
         var unknownFeature = ToJson(await tools.SearchCatalogueAsync(features: "Teleport", cancellationToken: Cancellation));
         var unknownSort = ToJson(await tools.SearchCatalogueAsync(sort: "random", cancellationToken: Cancellation));
-        var lists = ToJson(await tools.ListLocationsAndFeaturesAsync(Cancellation));
+        var lists = ToJson(await tools.ListCategoriesAsync(Cancellation));
 
         byLocation.GetProperty("items").EnumerateArray().ShouldAllBe(item => item.GetProperty("location").GetString() == "Storage room");
         unknownLocation.GetProperty("error").GetString().ShouldBe("No location matches 'Moon base'.");
@@ -237,6 +237,7 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
         unknownFeature.GetProperty("error").GetString().ShouldBe("No feature matches 'Teleport'.");
         unknownSort.GetProperty("error").GetString()!.ShouldStartWith("Unknown sort 'random'.");
         lists.GetProperty("locations").EnumerateArray().Select(item => item.GetString()).ShouldContain("Storage room");
+        lists.GetProperty("categories").EnumerateArray().Select(item => item.GetProperty("name").GetString()).ShouldContain("Cameras");
     }
 
     [Fact]
@@ -277,7 +278,32 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
 
         model.Corrections.Single().ShouldContain($"EQ-TST-028 is not free for the whole range {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}");
         model.Corrections.Single().ShouldContain("EQ-TST-028 was not returned by a tool in this answer.");
-        reply.Reply.ShouldEndWith("Not free for the whole requested period: EQ-TST-028. Check the free dates on the item page.");
+        reply.Reply.ShouldStartWith($"Checked against the catalogue, these items are free from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}:\n- ");
+        reply.Reply.ShouldNotContain("EQ-TST-028");
+        reply.Items.ShouldNotContain(item => item.InventoryNumber == "EQ-TST-028");
+    }
+
+    [Fact]
+    public async Task A_correction_that_repeats_the_check_is_never_shown()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- Cinema camera (EQ-TST-001)", "The server checked your draft against the catalogue and found these problems:\n- EQ-TST-001 is called \"Test camera 1\"."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera"), Cancellation));
+
+        reply.Reply.ShouldBe("- Test camera 1 (EQ-TST-001)");
+    }
+
+    [Fact]
+    public async Task An_answer_in_the_wrong_language_is_sent_back_to_the_model()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- Test camera 1 (EQ-TST-001) is free and suits interviews well.", "- Test camera 1 (EQ-TST-001) свободна и подходит для интервью."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("Нужна камера для интервью"), Cancellation));
+
+        model.Corrections.Single().ShouldContain("Write the whole answer in Russian");
+        reply.Reply.ShouldBe("- Test camera 1 (EQ-TST-001) свободна и подходит для интервью.");
     }
 
     [Fact]

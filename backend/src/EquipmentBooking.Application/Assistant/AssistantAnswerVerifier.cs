@@ -122,10 +122,13 @@ public sealed partial class AssistantAnswerVerifier
             : null;
     }
 
+    /// <summary>True when most letters of the text, outside brackets, are Cyrillic.</summary>
+    public static bool IsMostlyCyrillic(string text) => CyrillicShare(text) is >= 0.5;
+
     private static double? CyrillicShare(string text)
     {
         var letters = BracketsPattern().Replace(text, string.Empty).Where(char.IsLetter).ToList();
-        if (letters.Count < 12)
+        if (letters.Count < 6)
         {
             return null;
         }

@@ -32,6 +32,7 @@ public sealed class AssistantTools
     private readonly OrganisationCalendar _calendar;
     private readonly List<string> _toolsUsed = [];
     private readonly Dictionary<long, AssistantItemReference> _returnedItems = [];
+    private readonly List<AssistantItemReference> _freeInRequestedRange = [];
 
     public AssistantTools(EquipmentQueries equipment, CatalogueAdminService catalogue, ReferenceDataService references, OrganisationCalendar calendar)
     {
@@ -46,6 +47,9 @@ public sealed class AssistantTools
     /// <summary>Items that the tools returned during this answer.</summary>
     public IReadOnlyCollection<AssistantItemReference> ReturnedItems => _returnedItems.Values;
 
+    /// <summary>Items of the last search with dates; all of them are free in that range.</summary>
+    public IReadOnlyList<AssistantItemReference> FreeInRequestedRange => _freeInRequestedRange;
+
     /// <summary>Date range of the last search with dates, used to prefill the booking form and to verify the answer.</summary>
     public DateOnly? RequestedFrom { get; private set; }
 
@@ -56,29 +60,29 @@ public sealed class AssistantTools
     {
         _toolsUsed.Clear();
         _returnedItems.Clear();
+        _freeInRequestedRange.Clear();
         RequestedFrom = null;
         RequestedTo = null;
     }
 
     public IList<AITool> Create() =>
     [
-        AIFunctionFactory.Create(SearchCatalogueAsync, "search_catalogue", "Searches the equipment catalogue with every filter of the catalogue page. Returns one page of up to 6 items with value, status, the first free day and the longest free run in the next 120 days; can sort by name, value, earliest free day or longest free run over all matching items."),
-        AIFunctionFactory.Create(GetItemDetailsAsync, "get_item_details", "Returns the description, features, category rules (longest loan, usage guidelines), status and the free periods of one item in the next 120 days."),
-        AIFunctionFactory.Create(GetBookedPeriodsAsync, "get_booked_periods", "Returns the taken periods (booked, overdue or in maintenance) and the free periods of one item in a date range."),
-        AIFunctionFactory.Create(ListCategoriesAsync, "list_categories", "Returns all equipment categories with the longest loan in days, whether they are specialised and their usage guidelines."),
-        AIFunctionFactory.Create(ListLocationsAndFeaturesAsync, "list_locations_and_features", "Returns the names of all locations and all features that search_catalogue can filter by."),
+        AIFunctionFactory.Create(SearchCatalogueAsync, "search_catalogue", "Searches the catalogue; returns up to 6 items with value, first free day and longest free run in the next 120 days."),
+        AIFunctionFactory.Create(GetItemDetailsAsync, "get_item_details", "Details, category rules and free periods of one item in the next 120 days."),
+        AIFunctionFactory.Create(GetBookedPeriodsAsync, "get_booked_periods", "Taken and free periods of one item in a date range."),
+        AIFunctionFactory.Create(ListCategoriesAsync, "list_categories", "Categories with longest loan, specialised flag and usage guidelines, and the names of all locations and features."),
     ];
 
     [Description("Searches the catalogue.")]
     public async Task<object> SearchCatalogueAsync(
-        [Description("Keyword in English, because the catalogue is in English, such as camera, headset or projector; translate words of other languages; empty to list all items.")] string? keyword = null,
-        [Description("Exact or partial category name, for example Cameras.")] string? category = null,
-        [Description("Exact or partial location name, for example Floor 3 media room.")] string? location = null,
-        [Description("Comma separated feature names that an item must all have, for example HDMI, 4K.")] string? features = null,
-        [Description("First day the item must be free, YYYY-MM-DD. Give it together with availableTo.")] string? availableFrom = null,
-        [Description("Last day the item must be free, YYYY-MM-DD, inclusive.")] string? availableTo = null,
-        [Description("Order: name, -name, value (cheapest first), -value (most expensive first), earliestFree, longestFreeRun. Default name.")] string? sort = null,
-        [Description("Page number, starting at 1, to see more items.")] int page = 1,
+        [Description("English keyword, for example camera or headset.")] string? keyword = null,
+        [Description("Category name or part of it.")] string? category = null,
+        [Description("Location name or part of it.")] string? location = null,
+        [Description("Comma separated features that items must all have.")] string? features = null,
+        [Description("First day items must be free, YYYY-MM-DD, with availableTo.")] string? availableFrom = null,
+        [Description("Last day items must be free, YYYY-MM-DD.")] string? availableTo = null,
+        [Description("name, -name, value, -value, earliestFree or longestFreeRun.")] string? sort = null,
+        [Description("Page, from 1.")] int page = 1,
         CancellationToken cancellationToken = default)
     {
         _toolsUsed.Add("search_catalogue");
@@ -141,19 +145,27 @@ public sealed class AssistantTools
                 rows = [.. rows.Skip((pageNumber - 1) * MaxItems).Take(MaxItems)];
             }
 
+            if (from is not null)
+            {
+                _freeInRequestedRange.Clear();
+            }
+
             foreach (var row in rows)
             {
-                _returnedItems[row.Item.Id] = new AssistantItemReference(row.Item.Id, row.Item.InventoryNumber, row.Item.Name, row.Item.CategoryName);
+                var reference = new AssistantItemReference(row.Item.Id, row.Item.InventoryNumber, row.Item.Name, row.Item.CategoryName);
+                _returnedItems[row.Item.Id] = reference;
+                if (from is not null)
+                {
+                    _freeInRequestedRange.Add(reference);
+                }
             }
 
             var totalMatches = result.TotalCount;
             return new
             {
                 totalMatches,
-                rankedItems = rankByFreeDays ? Math.Min(totalMatches, MaxRankedItems) : (int?)null,
                 page = pageNumber,
                 totalPages = (int)Math.Ceiling((rankByFreeDays ? Math.Min(totalMatches, MaxRankedItems) : totalMatches) / (double)MaxItems),
-                freeDaysChecked = new { from = today, to = windowEnd },
                 hint = totalMatches == 0 ? await EmptyResultHintAsync(query, from, to, cancellationToken) : null,
                 items = rows.Select(row => new
                 {
@@ -163,7 +175,7 @@ public sealed class AssistantTools
                     category = row.Item.CategoryName,
                     location = row.Item.LocationName,
                     valueEur = row.Item.Value,
-                    row.Item.Status,
+                    status = row.Item.Status == ItemStatusCodes.Available ? null : row.Item.Status,
                     row.Item.Features,
                     firstFreeDay = row.Runs.Count == 0 ? (DateOnly?)null : row.Runs[0].From,
                     longestFreeRun = Describe(row.Runs.OrderByDescending(run => run.Days).FirstOrDefault(), windowEnd),
@@ -204,7 +216,6 @@ public sealed class AssistantTools
                 condition = item.ConditionCode,
                 item.Status,
                 features = item.Features.Select(feature => feature.Name),
-                freeDaysChecked = new { from = today, to = windowEnd },
                 freePeriods = FreePeriods(periods, today, windowEnd),
             };
         }
@@ -249,31 +260,29 @@ public sealed class AssistantTools
         }
     }
 
-    [Description("Lists the equipment categories.")]
+    [Description("Lists the categories, locations and features.")]
     public async Task<object> ListCategoriesAsync(CancellationToken cancellationToken = default)
     {
         _toolsUsed.Add("list_categories");
         var categories = await _catalogue.GetCategoriesAsync(cancellationToken);
-        return categories.Select(category => new
-        {
-            category.Name,
-            longestLoanDays = category.MaxLoanDays,
-            specialised = category.IsSpecialised,
-            category.UsageGuidelines,
-        });
-    }
-
-    [Description("Lists the locations and features.")]
-    public async Task<object> ListLocationsAndFeaturesAsync(CancellationToken cancellationToken = default)
-    {
-        _toolsUsed.Add("list_locations_and_features");
         var locations = await _references.GetLocationsAsync(cancellationToken);
         var features = await _references.GetFeaturesAsync(cancellationToken);
-        return new { locations = locations.Select(item => item.Name), features = features.Select(item => item.Name) };
+        return new
+        {
+            categories = categories.Select(category => new
+            {
+                category.Name,
+                longestLoanDays = category.MaxLoanDays,
+                specialised = category.IsSpecialised,
+                category.UsageGuidelines,
+            }),
+            locations = locations.Select(item => item.Name),
+            features = features.Select(item => item.Name),
+        };
     }
 
     private static object? Describe(FreeRun? run, DateOnly windowEnd) =>
-        run is null ? null : new { from = run.From, to = run.To, days = run.Days, continuesAfterCheckedRange = run.To == windowEnd };
+        run is null ? null : new { from = run.From, to = run.To, days = run.Days, mayContinue = run.To == windowEnd };
 
     private static object FreePeriods(IEnumerable<BookedPeriod> periods, DateOnly from, DateOnly to)
     {
