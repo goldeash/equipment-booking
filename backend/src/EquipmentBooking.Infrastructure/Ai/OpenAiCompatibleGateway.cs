@@ -69,7 +69,7 @@ public sealed class OpenAiCompatibleGateway : ILanguageModelGateway
             {
                 // Rate limits and server errors are transient; client errors such as a revoked key, a withdrawn
                 // model or a malformed tool call are not, but the next model may still answer.
-                _logger.LogWarning("Model {Model} failed with HTTP {Status}", model, exception.Status);
+                _logger.LogWarning("Model {Model} failed with HTTP {Status}: {Reason}", model, exception.Status, ProviderReason(exception));
             }
             catch (HttpRequestException exception)
             {
@@ -100,6 +100,13 @@ public sealed class OpenAiCompatibleGateway : ILanguageModelGateway
         }
 
         return null;
+    }
+
+    /// <summary>Error message of the provider, for example which rate limit was reached; it never contains the key or the messages.</summary>
+    private static string ProviderReason(ClientResultException exception)
+    {
+        var body = exception.GetRawResponse()?.Content?.ToString() ?? exception.Message;
+        return body.Length > 300 ? body[..300] : body;
     }
 
     private IChatClient Client(string model, bool withTools = true)
