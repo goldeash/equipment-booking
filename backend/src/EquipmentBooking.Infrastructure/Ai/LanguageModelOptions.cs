@@ -15,7 +15,7 @@ public sealed class LanguageModelOptions
     public string ChatModel { get; init; } = "openai/gpt-oss-120b";
 
     /// <summary>Models tried in order when the primary chat model fails or is rate limited; each has its own rate limit at the provider.</summary>
-    public string[] ChatFallbackModels { get; init; } = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
+    public string[] ChatFallbackModels { get; init; } = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 
     /// <summary>Small and fast model of the purpose check (JSON answer).</summary>
     public string PurposeModel { get; init; } = "openai/gpt-oss-20b";

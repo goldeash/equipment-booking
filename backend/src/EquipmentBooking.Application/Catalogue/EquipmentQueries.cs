@@ -167,26 +167,56 @@ public sealed class EquipmentQueries
             throw new NotFoundException("Equipment item", id);
         }
 
+        var periods = await LoadBookedPeriodsAsync([id], query, cancellationToken);
+        return periods[id];
+    }
+
+    /// <summary>Booked periods of several items at once, with the same rules as for one item; items without periods get an empty list.</summary>
+    public async Task<IReadOnlyDictionary<long, IReadOnlyList<BookedPeriod>>> GetBookedPeriodsAsync(
+        IReadOnlyCollection<long> ids,
+        BookedPeriodsQuery query,
+        CancellationToken cancellationToken)
+    {
+        await _periodsValidator.EnsureValidAsync(query, cancellationToken);
+        return await LoadBookedPeriodsAsync(ids, query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<long, IReadOnlyList<BookedPeriod>>> LoadBookedPeriodsAsync(
+        IReadOnlyCollection<long> ids,
+        BookedPeriodsQuery query,
+        CancellationToken cancellationToken)
+    {
         var bookings = await _db.Bookings.AsNoTracking()
             .Where(booking =>
-                booking.EquipmentItemId == id
+                ids.Contains(booking.EquipmentItemId)
                 && BookingStatusCodes.Blocking.Contains(booking.StatusCode)
                 && booking.StartDate <= query.To
                 && (booking.EndDate >= query.From || booking.StatusCode == BookingStatusCodes.Overdue))
-            .Select(booking => booking.StatusCode == BookingStatusCodes.Overdue
-                ? new BookedPeriod(booking.StartDate, null, BookedPeriod.OverdueKind)
-                : new BookedPeriod(booking.StartDate, booking.EndDate, BookedPeriod.BookingKind))
+            .Select(booking => new
+            {
+                booking.EquipmentItemId,
+                Period = booking.StatusCode == BookingStatusCodes.Overdue
+                    ? new BookedPeriod(booking.StartDate, null, BookedPeriod.OverdueKind)
+                    : new BookedPeriod(booking.StartDate, booking.EndDate, BookedPeriod.BookingKind),
+            })
             .ToListAsync(cancellationToken);
         var maintenance = await _db.MaintenanceRecords.AsNoTracking()
             .Where(record =>
-                record.EquipmentItemId == id
+                ids.Contains(record.EquipmentItemId)
                 && record.TakesOutOfService
                 && record.StartDate <= query.To
                 && (record.EndDate == null || record.EndDate >= query.From))
-            .Select(record => new BookedPeriod(record.StartDate, record.EndDate, BookedPeriod.MaintenanceKind))
+            .Select(record => new
+            {
+                record.EquipmentItemId,
+                Period = new BookedPeriod(record.StartDate, record.EndDate, BookedPeriod.MaintenanceKind),
+            })
             .ToListAsync(cancellationToken);
 
-        return [.. bookings.Concat(maintenance).OrderBy(period => period.StartDate)];
+        var all = bookings.Concat(maintenance).ToLookup(row => row.EquipmentItemId, row => row.Period);
+        return ids.Distinct().ToDictionary(
+            id => id,
+            id => (IReadOnlyList<BookedPeriod>)[.. all[id].OrderBy(period => period.StartDate)]);
     }
 
     /// <summary>
