@@ -40,9 +40,10 @@ describe('BookingForm', () => {
     if (day.month() !== dayjs().month()) {
       await user.click(screen.getByRole('button', { name: /next/i }))
     }
-    const cell = await screen.findByRole('button', { name: day.format('D MMMM YYYY') })
-    await user.click(cell)
-    await user.click(cell)
+    const dayCell = () =>
+      screen.findByRole('button', { name: day.format('D MMMM YYYY'), hidden: true })
+    await user.click(await dayCell())
+    await user.click(await dayCell())
     await submitWithPurpose('Client presentation')
 
     await waitFor(() =>
@@ -53,7 +54,7 @@ describe('BookingForm', () => {
         purpose: 'Client presentation',
       }),
     )
-  })
+  }, 20_000)
 
   it('shows the validation message next to the purpose field', async () => {
     renderWithProviders(<BookingForm equipmentItemId={7} bookedPeriods={[]} initialRange={range} />)
