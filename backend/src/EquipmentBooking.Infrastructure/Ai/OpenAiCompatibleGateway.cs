@@ -117,7 +117,7 @@ public sealed class OpenAiCompatibleGateway : ILanguageModelGateway
                 new OpenAIClientOptions
                 {
                     Endpoint = new Uri(_options.BaseUrl),
-                    RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
+                    RetryPolicy = new ShortRateLimitRetryPolicy(),
                     NetworkTimeout = TimeSpan.FromSeconds(_options.TimeoutSeconds),
                     Transport = new HttpClientPipelineTransport(_httpClients.CreateClient(HttpClientName)),
                 });
