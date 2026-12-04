@@ -3,7 +3,7 @@
   "info": {
     "title": "Equipment Booking API",
     "description": "REST API of the equipment reservation and inventory management system. Employees search the catalogue and request items for date ranges, department managers decide routed requests, administrators issue and receive items and manage the catalogue. All requests and responses use JSON; errors follow RFC 9457 problem details with a stable \"code\" field. Guides, a tutorial and the error taxonomy are in docs/api of the repository.",
-    "version": "1.2.1"
+    "version": "1.3.0"
   },
   "servers": [
     {
@@ -11141,6 +11141,8 @@
             "refused": 3,
             "failed": 1,
             "fallbackAnswers": 2,
+            "correctedAnswers": 4,
+            "unresolvedAnswers": 0,
             "averageResponseMilliseconds": 1840,
             "maxResponseMilliseconds": 6210,
             "inputTokens": 61200,
@@ -11149,7 +11151,8 @@
               "search_catalogue": 35,
               "get_item_details": 14,
               "get_booked_periods": 9,
-              "list_categories": 4
+              "list_categories": 4,
+              "list_locations_and_features": 1
             },
             "purposeChecks": {
               "match": 12,
@@ -11165,6 +11168,8 @@
           "refused",
           "failed",
           "fallbackAnswers",
+          "correctedAnswers",
+          "unresolvedAnswers",
           "averageResponseMilliseconds",
           "maxResponseMilliseconds",
           "inputTokens",
@@ -11202,6 +11207,16 @@
           "fallbackAnswers": {
             "type": "integer",
             "description": "Answers given by the fallback model.",
+            "format": "int64"
+          },
+          "correctedAnswers": {
+            "type": "integer",
+            "description": "Answers whose draft failed the check against the database and was written again.",
+            "format": "int64"
+          },
+          "unresolvedAnswers": {
+            "type": "integer",
+            "description": "Corrected answers that still failed the check; names were fixed by the server and a warning was added.",
             "format": "int64"
           },
           "averageResponseMilliseconds": {

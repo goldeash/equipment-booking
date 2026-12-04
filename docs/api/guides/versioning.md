@@ -5,7 +5,7 @@
 | Element | Rule |
 |---|---|
 | Major version | In the URL path: `/api/v1`. A new major version (`/api/v2`) is introduced only for breaking changes |
-| Document version | Semantic version in `info.version` of the specification, currently `1.2.1` |
+| Document version | Semantic version in `info.version` of the specification, currently `1.3.0` |
 | Changelog | Every released change is listed in [changelog.md](../changelog.md) with the document version and the date |
 
 ## How the document version changes

@@ -2,6 +2,18 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.0 (2026-12-04)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: the server checks every drafted answer against the catalogue before it is returned. Item names must match their inventory numbers, named items must have been looked up during the answer, items offered for a searched date range must be free in it, the answer must be in the language of the question, and it must not state that a following booking starts on the last day of the previous one. A draft that fails is sent back to the model once with the problems; names that are still wrong are replaced with the names from the database, and a remaining availability problem adds a warning line to the reply.
+- A short rate limit of the provider (a requested wait of at most 3 seconds) is waited out on the same model instead of moving to the next one.
+- The assistant can search with every filter of the catalogue (location and features as well), sort by value, earliest free day or longest free run, and page through all matches; free days are computed by the server.
+
+### Models
+
+- `AssistantMetricsResponse`: new fields `correctedAnswers` and `unresolvedAnswers`.
+
 ## 1.2.1 (2026-12-03)
 
 ### Behaviour

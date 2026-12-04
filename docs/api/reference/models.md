@@ -220,6 +220,8 @@ Usage of the assistant since the start of the running API instance.
 | refused | integer (int64) | yes | Messages rejected by the injection filter or the guard model. |
 | failed | integer (int64) | yes | Messages that no model could answer. |
 | fallbackAnswers | integer (int64) | yes | Answers given by the fallback model. |
+| correctedAnswers | integer (int64) | yes | Answers whose draft failed the check against the database and was written again. |
+| unresolvedAnswers | integer (int64) | yes | Corrected answers that still failed the check; names were fixed by the server and a warning was added. |
 | averageResponseMilliseconds | integer (int64) | yes | Average time to answer, in milliseconds. |
 | maxResponseMilliseconds | integer (int64) | yes | Longest time to answer, in milliseconds. |
 | inputTokens | integer (int64) | yes | Prompt tokens used. |
@@ -237,6 +239,8 @@ Example:
   "refused": 3,
   "failed": 1,
   "fallbackAnswers": 2,
+  "correctedAnswers": 4,
+  "unresolvedAnswers": 0,
   "averageResponseMilliseconds": 1840,
   "maxResponseMilliseconds": 6210,
   "inputTokens": 61200,
@@ -245,7 +249,8 @@ Example:
     "search_catalogue": 35,
     "get_item_details": 14,
     "get_booked_periods": 9,
-    "list_categories": 4
+    "list_categories": 4,
+    "list_locations_and_features": 1
   },
   "purposeChecks": {
     "match": 12,

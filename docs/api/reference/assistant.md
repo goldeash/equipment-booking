@@ -185,6 +185,8 @@ Example response 200 (`application/json`):
   "refused": 3,
   "failed": 1,
   "fallbackAnswers": 2,
+  "correctedAnswers": 4,
+  "unresolvedAnswers": 0,
   "averageResponseMilliseconds": 1840,
   "maxResponseMilliseconds": 6210,
   "inputTokens": 61200,
@@ -193,7 +195,8 @@ Example response 200 (`application/json`):
     "search_catalogue": 35,
     "get_item_details": 14,
     "get_booked_periods": 9,
-    "list_categories": 4
+    "list_categories": 4,
+    "list_locations_and_features": 1
   },
   "purposeChecks": {
     "match": 12,
