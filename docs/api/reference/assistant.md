@@ -195,8 +195,7 @@ Example response 200 (`application/json`):
     "search_catalogue": 35,
     "get_item_details": 14,
     "get_booked_periods": 9,
-    "list_categories": 4,
-    "list_locations_and_features": 1
+    "list_categories": 4
   },
   "purposeChecks": {
     "match": 12,
