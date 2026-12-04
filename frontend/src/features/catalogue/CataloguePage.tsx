@@ -108,6 +108,7 @@ export default function CataloguePage() {
           <Grid.Col span={{ base: 12, sm: 6, md: 4 }}>
             <DatePickerInput
               type="range"
+              allowSingleDateInRange
               label="Free on dates"
               placeholder="Any dates"
               clearable
