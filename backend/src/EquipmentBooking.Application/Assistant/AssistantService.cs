@@ -98,6 +98,10 @@ public sealed class AssistantService
         var inputTokens = completion.InputTokens;
         var outputTokens = completion.OutputTokens;
         var issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+
+        // The searched range and its free items at the time of the last accepted check: a failed correction round can
+        // run other searches, and the answer must be judged and rebuilt with the range it was checked against.
+        var checkedRange = new CheckedRange(_tools.RequestedFrom, _tools.RequestedTo, [.. _tools.FreeInRequestedRange]);
         var corrected = false;
         if (issues.Count > 0)
         {
@@ -116,6 +120,7 @@ public sealed class AssistantService
                     completion = correction;
                     corrected = true;
                     issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+                    checkedRange = new CheckedRange(_tools.RequestedFrom, _tools.RequestedTo, [.. _tools.FreeInRequestedRange]);
                 }
                 else
                 {
@@ -128,14 +133,16 @@ public sealed class AssistantService
             }
 
             reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
-            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && _tools.RequestedFrom is { } from && _tools.RequestedTo is { } to)
+            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && checkedRange.From is { } from && checkedRange.To is { } to)
             {
                 // The text still offers taken items: replace it with the facts of the search instead of a contradiction.
                 var taken = issues
                     .Where(issue => issue.Kind == AnswerIssueKinds.NotFree)
                     .Select(issue => new AssistantItemReference(0, issue.InventoryNumber, issue.CorrectName ?? issue.InventoryNumber, string.Empty))
                     .ToList();
-                reply = AssistantPrompts.FreeItemsAnswer(_tools.FreeInRequestedRange, taken, from, to, AssistantAnswerVerifier.IsMostlyCyrillic(question));
+                var takenNumbers = taken.Select(item => item.InventoryNumber).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var free = checkedRange.FreeItems.Where(item => !takenNumbers.Contains(item.InventoryNumber)).ToList();
+                reply = AssistantPrompts.FreeItemsAnswer(free, taken, from, to, AssistantAnswerVerifier.IsMostlyCyrillic(question));
             }
 
             _metrics.RecordCorrection(issues.Count == 0);
@@ -170,11 +177,13 @@ public sealed class AssistantService
             _tools.ToolsUsed,
             completion.Model,
             completion.UsedFallback,
-            _tools.RequestedFrom,
-            _tools.RequestedTo);
+            checkedRange.From,
+            checkedRange.To);
     }
 
     public AssistantMetricsResponse GetMetrics() => _metrics.Snapshot();
+
+    private sealed record CheckedRange(DateOnly? From, DateOnly? To, IReadOnlyList<AssistantItemReference> FreeItems);
 
     private static string Clean(string text)
     {

@@ -283,6 +283,29 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task A_failed_correction_round_does_not_change_the_range_of_the_server_answer()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var from = Today.AddDays(100);
+        var later = from.AddDays(20);
+        (await BookAsync(employee, Data.CheapItemIds[15], from, from.AddDays(1))).EnsureSuccessStatusCode();
+        var model = new ScriptedModel
+        {
+            SearchBeforeReply = true,
+            CorrectionDates = $"{later:yyyy-MM-dd} {later.AddDays(1):yyyy-MM-dd}",
+            Replies = new(["- Test camera 16 (EQ-TST-016) is free.", "The server checked your draft against the catalogue and found these problems:"]),
+        };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"Camera from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}"), Cancellation));
+
+        reply.Reply.ShouldStartWith($"Not free for the whole period from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}: Test camera 16 (EQ-TST-016).");
+        reply.Reply.Split("\n").Where(line => line.StartsWith("- ", StringComparison.Ordinal)).ShouldNotContain(line => line.Contains("EQ-TST-016"));
+        reply.AvailableFrom.ShouldBe(from);
+        reply.AvailableTo.ShouldBe(from.AddDays(1));
+    }
+
+    [Fact]
     public async Task An_item_that_the_answer_calls_taken_is_not_flagged()
     {
         var employee = await Factory.SignInAsync(TestData.Employee);
@@ -398,6 +421,8 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
 
         public bool SearchBeforeReply { get; init; }
 
+        public string? CorrectionDates { get; init; }
+
         public List<string> Corrections { get; } = [];
 
         public string SystemPrompt { get; private set; } = string.Empty;
@@ -420,7 +445,7 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
             {
                 if (SearchBeforeReply)
                 {
-                    var lastQuestion = messages.Last(message => message.Role == ChatRole.User).Text;
+                    var lastQuestion = Calls > 1 && CorrectionDates is not null ? CorrectionDates : messages.Last(message => message.Role == ChatRole.User).Text;
                     var found = System.Text.RegularExpressions.Regex.Matches(lastQuestion, @"\d{4}-\d{2}-\d{2}").Select(match => match.Value).ToArray();
                     var searchTool = options.Tools!.OfType<AIFunction>().Single(tool => tool.Name == "search_catalogue");
                     ToolResults.Add(Serialize(await searchTool.InvokeAsync(
