@@ -13,7 +13,7 @@ Bachelor diploma project, European Humanities University, by Denis Ivanets.
 - Catalogue search by keyword, category, location, features and availability on dates
 - Booking requests that block the item; overlaps are rejected by the database, also for simultaneous requests, and an overdue loan blocks the item until it is returned
 - Approval route with fixed policy checks (value threshold, specialised items, loan duration, approval switches) and a decision log that keeps the compared values of every check; a language model checks the purpose of routine requests and approves matching ones automatically, every other request goes to the manager
-- AI assistant that finds equipment from a request in ordinary language with read only catalogue tools, several models with fallback and protection against prompt injection
+- AI assistant that finds equipment from a request in ordinary language with read only catalogue tools, checks every answer against the database before it is shown, uses several models with fallback and is protected against prompt injection
 - Manager queue with the reasons for routing and the requester's return history; decline only with a comment; a manager never decides an own request
 - Issue and return with condition, automatic overdue detection, return reminders and in-app notifications
 - Automatic cancellation of requests not decided by the start date and of bookings not collected by the end date, with the reason of every cancellation recorded
@@ -57,7 +57,7 @@ render.yaml              Render Blueprint of the production service
 | Back-end | `backend/`: ASP.NET Core API in layers Domain, Application, Infrastructure, Api; tests in `backend/tests` | Coverage of the business logic in every CI run (minimum 70%), deployed API at https://equipment-booking-56wo.onrender.com |
 | API documentation | OpenAPI 3.1 generated from the code: `docs/api/schemas/openapi.json` | [docs/api](docs/api/README.md): getting started, tutorial, guides, reference; interactive reference at https://equipment-booking-56wo.onrender.com/docs |
 | Front-end | `frontend/`: React single page application; unit and integration tests next to the code, end-to-end tests in `frontend/e2e` | [docs/frontend](docs/frontend/README.md): architecture, routes, user flows, technology choices, tests |
-| AI assistant | `backend/src/EquipmentBooking.Application/Assistant` (assistant, tools, prompts), `backend/src/EquipmentBooking.Infrastructure/Ai` (Groq models, fallback, purpose check), `frontend/src/features/assistant` | [docs/assistant](docs/assistant/README.md): description, architecture, model choice, prompts, API, limitations, user guide, [example dialogs](docs/assistant/dialogs.md), [purpose check examples](docs/assistant/purpose-checks.md) |
+| AI assistant | `backend/src/EquipmentBooking.Application/Assistant` (assistant, tools, prompts), `backend/src/EquipmentBooking.Infrastructure/Ai` (Groq models, fallback, purpose check), `frontend/src/features/assistant` | [docs/assistant](docs/assistant/README.md): description, architecture, model choice, prompts, API, limitations, user guide, [example dialogs](docs/assistant/dialogs.md), [purpose check examples](docs/assistant/purpose-checks.md), [evaluation](docs/assistant/evaluation.md) |
 | CI/CD | [.github/workflows](.github/workflows), [Dockerfile](Dockerfile), [render.yaml](render.yaml) | [docs/cicd](docs/cicd/README.md): pipeline, artifacts, environments, deployment, rollback; runs in the Actions tab |
 
 ## Run locally
@@ -159,7 +159,7 @@ Every push to `main` runs the [CI/CD workflow](.github/workflows/ci-cd.yml): for
 | Database: data dictionary, schema, integrity, roles, versioning, test data | [docs/database](docs/database/README.md) |
 | Frontend architecture, flows and tests | [docs/frontend](docs/frontend/README.md) |
 | API documentation: getting started, tutorial, guides, reference, specification | [docs/api](docs/api/README.md) |
-| AI assistant: architecture, prompts, limitations, user guide, example dialogs | [docs/assistant](docs/assistant/README.md) |
+| AI assistant: architecture, prompts, limitations, user guide, example dialogs, evaluation | [docs/assistant](docs/assistant/README.md) |
 | CI/CD pipeline, environments, deployment and rollback | [docs/cicd](docs/cicd/README.md) |
 | Personal data and processors | [docs/legal/processors.md](docs/legal/processors.md) |
 | Third-party licences | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) |
