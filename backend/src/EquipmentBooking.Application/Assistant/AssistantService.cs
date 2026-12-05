@@ -97,7 +97,7 @@ public sealed class AssistantService
         var reply = Clean(completion.Text);
         var inputTokens = completion.InputTokens;
         var outputTokens = completion.OutputTokens;
-        var issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+        var issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, today, _tools.ToolsUsed.Count, cancellationToken);
 
         // The searched range and its free items at the time of the last accepted check: a failed correction round can
         // run other searches, and the answer must be judged and rebuilt with the range it was checked against.
@@ -119,7 +119,7 @@ public sealed class AssistantService
                     reply = correctedReply;
                     completion = correction;
                     corrected = true;
-                    issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, cancellationToken);
+                    issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, today, _tools.ToolsUsed.Count, cancellationToken);
                     checkedRange = new CheckedRange(_tools.RequestedFrom, _tools.RequestedTo, [.. _tools.FreeInRequestedRange]);
                 }
                 else
@@ -133,6 +133,7 @@ public sealed class AssistantService
             }
 
             reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
+            reply = await _verifier.ReplaceWrongDateLinesAsync(reply, issues, today, AssistantAnswerVerifier.IsMostlyCyrillic(question), cancellationToken);
             if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && checkedRange.From is { } from && checkedRange.To is { } to)
             {
                 // The text still offers taken items: replace it with the facts of the search instead of a contradiction.

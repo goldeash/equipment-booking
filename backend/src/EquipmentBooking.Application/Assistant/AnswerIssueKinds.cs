@@ -10,4 +10,6 @@ public static class AnswerIssueKinds
     public const string WrongLanguage = "wrong_language";
     public const string WrongRule = "wrong_rule";
     public const string PersonalData = "personal_data";
+    public const string WrongDates = "wrong_dates";
+    public const string NotRechecked = "not_rechecked";
 }

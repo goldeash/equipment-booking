@@ -28,9 +28,15 @@ public sealed partial class AssistantAnswerVerifier
         IReadOnlyCollection<AssistantItemReference> returnedItems,
         DateOnly? requestedFrom,
         DateOnly? requestedTo,
+        DateOnly today,
+        int toolCalls,
         CancellationToken cancellationToken)
     {
         var issues = new List<AnswerIssue>();
+        if (toolCalls == 0 && IsDispute(question))
+        {
+            issues.Add(new AnswerIssue(AnswerIssueKinds.NotRechecked, string.Empty, "The employee says that the earlier answer is wrong, but no tool was called. Check the items again with the tools and answer with what they show; do not repeat the earlier answer."));
+        }
         if (LanguageIssue(question, reply) is { } language)
         {
             issues.Add(language);
@@ -85,6 +91,37 @@ public sealed partial class AssistantAnswerVerifier
             if (!returned.Contains(item.Id))
             {
                 issues.Add(new AnswerIssue(AnswerIssueKinds.NotLookedUp, number, $"{item.InventoryNumber} was not returned by a tool in this answer. Look it up again before you state its name, status or free dates."));
+            }
+        }
+
+        // Every date a line claims for an item is checked, whatever was searched: "free from 2026-12-05 for 7 days",
+        // "free 2026-12-07 to 2026-12-09", "free today".
+        foreach (var mention in mentions)
+        {
+            if (!byNumber.TryGetValue(mention.InventoryNumber, out var item)
+                || issues.Any(issue => issue.Kind == AnswerIssueKinds.WrongDates && issue.InventoryNumber == mention.InventoryNumber))
+            {
+                continue;
+            }
+
+            foreach (var (claimFrom, claimTo) in ClaimedFreeRanges(mention.Line, today))
+            {
+                var taken = await _equipment.GetBookedPeriodsAsync([item.Id], new BookedPeriodsQuery(claimFrom, claimTo), cancellationToken);
+                if (taken[item.Id].Count == 0)
+                {
+                    continue;
+                }
+
+                var first = taken[item.Id][0];
+                var until = first.EndDate is { } end ? $"until {end:yyyy-MM-dd}" : "with no known end";
+                var claimed = claimFrom == claimTo ? $"on {claimFrom:yyyy-MM-dd}" : $"from {claimFrom:yyyy-MM-dd} to {claimTo:yyyy-MM-dd}";
+                issues.Add(new AnswerIssue(
+                    AnswerIssueKinds.WrongDates,
+                    mention.InventoryNumber,
+                    $"The answer says that {item.InventoryNumber} is free {claimed}, but it is taken from {first.StartDate:yyyy-MM-dd} {until}. Take its free periods from get_booked_periods or get_item_details and state only those.",
+                    CorrectName: item.Name,
+                    ItemId: item.Id));
+                break;
             }
         }
 
@@ -195,6 +232,91 @@ public sealed partial class AssistantAnswerVerifier
         ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "I", "My"],
         StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Date ranges that a line of the answer claims an item to be free in: two dates form a range, one date with a
+    /// number of days a range of that length, one date alone that day, and "today" with a number of days a range
+    /// from today. Lines that call the item taken claim nothing; a number of days that is a loan limit is ignored.
+    /// </summary>
+    internal static IReadOnlyList<(DateOnly From, DateOnly To)> ClaimedFreeRanges(string line, DateOnly today)
+    {
+        if (NotFreePattern().IsMatch(line))
+        {
+            return [];
+        }
+
+        var ranges = new List<(DateOnly From, DateOnly To)>();
+        var rest = line;
+        foreach (Match range in DateRangePattern().Matches(line))
+        {
+            if (DateOnly.TryParseExact(range.Groups["from"].Value, "yyyy-MM-dd", out var rangeFrom)
+                && DateOnly.TryParseExact(range.Groups["to"].Value, "yyyy-MM-dd", out var rangeTo)
+                && rangeTo >= rangeFrom)
+            {
+                ranges.Add((rangeFrom, rangeTo));
+            }
+
+            rest = rest.Replace(range.Value, " ", StringComparison.Ordinal);
+        }
+
+        var dates = IsoDatePattern().Matches(rest)
+            .Select(match => DateOnly.TryParseExact(match.Value, "yyyy-MM-dd", out var day) ? day : (DateOnly?)null)
+            .OfType<DateOnly>()
+            .ToList();
+        int? days = null;
+        if (!LoanLimitPattern().IsMatch(line) && DayCountPattern().Match(line) is { Success: true } count
+            && int.TryParse(count.Groups["days"].Value, out var parsed) && parsed is > 0 and <= 120)
+        {
+            days = parsed;
+        }
+
+        if (dates.Count == 1 && ranges.Count == 0)
+        {
+            ranges.Add((dates[0], days is { } length ? dates[0].AddDays(length - 1) : dates[0]));
+        }
+        else if (dates.Count > 0)
+        {
+            ranges.AddRange(dates.Select(day => (day, day)));
+        }
+        else if (ranges.Count == 0 && TodayPattern().IsMatch(line))
+        {
+            ranges.Add((today, days is { } length ? today.AddDays(length - 1) : today));
+        }
+
+        return [.. ranges.Where(range => range.To.DayNumber - range.From.DayNumber <= 365)];
+    }
+
+    /// <summary>Lines of the answer that claim wrong dates are replaced with the free periods of the item from the database.</summary>
+    public async Task<string> ReplaceWrongDateLinesAsync(string reply, IEnumerable<AnswerIssue> issues, DateOnly today, bool russian, CancellationToken cancellationToken)
+    {
+        var windowEnd = today.AddDays(AssistantTools.AvailabilityWindowDays - 1);
+        foreach (var issue in issues.Where(issue => issue.Kind == AnswerIssueKinds.WrongDates && issue.ItemId is not null))
+        {
+            var periods = await _equipment.GetBookedPeriodsAsync([issue.ItemId!.Value], new BookedPeriodsQuery(today, windowEnd), cancellationToken);
+            var runs = FreeRun.Within(periods[issue.ItemId.Value], today, windowEnd).Take(3)
+                .Select(run => run.Days == 1 ? $"{run.From:yyyy-MM-dd}" : $"{run.From:yyyy-MM-dd} - {run.To:yyyy-MM-dd} ({run.Days})")
+                .ToList();
+            var free = runs.Count == 0
+                ? russian ? "нет свободных дней в ближайшие 120 дней" : "no free day in the next 120 days"
+                : russian ? $"свободен (по данным каталога): {string.Join("; ", runs)}" : $"free according to the catalogue: {string.Join("; ", runs)}";
+            var replacement = $"- {issue.CorrectName} ({issue.InventoryNumber}) - {free}";
+            var lines = reply.Split('\n');
+            for (var index = 0; index < lines.Length; index++)
+            {
+                if (lines[index].Contains(issue.InventoryNumber, StringComparison.OrdinalIgnoreCase))
+                {
+                    lines[index] = replacement;
+                }
+            }
+
+            reply = string.Join('\n', lines);
+        }
+
+        return reply;
+    }
+
+    /// <summary>True when the employee says that an earlier answer is wrong.</summary>
+    internal static bool IsDispute(string question) => DisputePattern().IsMatch(question);
+
     /// <summary>Detects the booking rule that models invent most often.</summary>
     internal static AnswerIssue? RuleIssue(string reply) =>
         SameDayRulePattern().IsMatch(reply)
@@ -264,6 +386,21 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex EmailPattern();
+
+    [GeneratedRegex(@"(?<days>\d{1,3})\s*(?:-\s*)?(?:дней|дня|день|дн\.|days?|day)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DayCountPattern();
+
+    [GeneratedRegex(@"(?<from>\d{4}-\d{2}-\d{2})\s*(?:-|to|till|until|по|до|и до|→|->)\s*(?<to>\d{4}-\d{2}-\d{2})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DateRangePattern();
+
+    [GeneratedRegex(@"максим|не более|не больше|до\s+\d{1,3}\s*(дней|дня|день)|лимит|срок\s+категор|max|limit|longest loan|up to\s+\d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LoanLimitPattern();
+
+    [GeneratedRegex(@"\b(today|сегодня|сегодняшн)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TodayPattern();
+
+    [GeneratedRegex(@"^\s*(нет\b|неправ|не так|не верно|неверно|ошиб|он же|она же|у него же|у неё же|это не так|wrong|not true|that is not|that's not|no,|incorrect|you are wrong|it is not free|it's not free|не свобод|занят|только сегодня)|\b(не свободен|он занят|она занята|it is taken|not free)\b|у него же|у неё же|не такие даты|не те даты|другие даты|ты ошибся|wrong dates|those dates are wrong", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DisputePattern();
 
     [GeneratedRegex(@"\b\d{4}-\d{2}-\d{2}\b", RegexOptions.CultureInvariant)]
     private static partial Regex IsoDatePattern();
