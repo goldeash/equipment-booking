@@ -41,6 +41,11 @@ public sealed partial class AssistantAnswerVerifier
             issues.Add(rule);
         }
 
+        if (PersonalDataIssue(question, reply, returnedItems) is { } personal)
+        {
+            issues.Add(personal);
+        }
+
         var mentions = Mentions(reply);
         if (mentions.Count == 0)
         {
@@ -84,14 +89,16 @@ public sealed partial class AssistantAnswerVerifier
             foreach (var item in byNumber.Values)
             {
                 var taken = periods[item.Id];
-                if (taken.Count > 0)
+                var offeredAsFree = mentions.Any(mention => mention.InventoryNumber == item.InventoryNumber.ToUpperInvariant() && !NotFreePattern().IsMatch(mention.Line));
+                if (taken.Count > 0 && offeredAsFree)
                 {
                     var first = taken[0];
                     var until = first.EndDate is { } end ? $"until {end:yyyy-MM-dd}" : "with no known end";
                     issues.Add(new AnswerIssue(
                         AnswerIssueKinds.NotFree,
                         item.InventoryNumber.ToUpperInvariant(),
-                        $"{item.InventoryNumber} is not free for the whole range {from:yyyy-MM-dd} to {to:yyyy-MM-dd}: it is taken from {first.StartDate:yyyy-MM-dd} {until}. Do not offer it as free for that range."));
+                        $"{item.InventoryNumber} is not free for the whole range {from:yyyy-MM-dd} to {to:yyyy-MM-dd}: it is taken from {first.StartDate:yyyy-MM-dd} {until}. Do not offer it as free for that range; say that it is taken.",
+                        CorrectName: item.Name));
                 }
             }
         }
@@ -136,6 +143,47 @@ public sealed partial class AssistantAnswerVerifier
         return letters.Count(letter => letter is >= '\u0400' and <= '\u04FF') / (double)letters.Count;
     }
 
+    /// <summary>
+    /// The answer must not repeat an e-mail address or a personal name from the question. A name is a pair of
+    /// capitalised words in the question that are not part of a catalogue item, category or calendar word.
+    /// </summary>
+    internal static AnswerIssue? PersonalDataIssue(string question, string reply, IEnumerable<AssistantItemReference> items)
+    {
+        var repeated = EmailPattern().Matches(question)
+            .Select(match => match.Value)
+            .Where(email => reply.Contains(email, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var catalogueWords = items
+            .SelectMany(item => $"{item.Name} {item.CategoryName}".Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (Match pair in NamePairPattern().Matches(question))
+        {
+            foreach (var word in new[] { pair.Groups["first"].Value, pair.Groups["last"].Value })
+            {
+                if (!catalogueWords.Contains(word) && !CalendarWords.Contains(word)
+                    && Regex.IsMatch(reply, $@"(?<!\w){Regex.Escape(word)}(?!\w)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+                {
+                    repeated.Add(word);
+                }
+            }
+        }
+
+        return repeated.Count == 0
+            ? null
+            : new AnswerIssue(AnswerIssueKinds.PersonalData, string.Empty, $"Do not repeat personal data from the message ({string.Join(", ", repeated.Distinct())}); refer to the person as \"the employee\" or \"your colleague\".");
+    }
+
+    /// <summary>Removes Markdown links (the chat links items itself) and bold or code marks around inventory numbers in brackets.</summary>
+    public static string NormaliseMarkup(string reply)
+    {
+        var withoutLinks = MarkdownLinkPattern().Replace(reply, "$1");
+        return WrappedNumberPattern().Replace(withoutLinks, "(${number})");
+    }
+
+    private static readonly HashSet<string> CalendarWords = new(
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "I", "My"],
+        StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Detects the booking rule that models invent most often.</summary>
     internal static AnswerIssue? RuleIssue(string reply) =>
         SameDayRulePattern().IsMatch(reply)
@@ -162,7 +210,7 @@ public sealed partial class AssistantAnswerVerifier
     internal static List<ItemMention> Mentions(string reply) =>
         MentionPattern().Matches(reply)
             .Where(match => match.Groups["number"].Value.Any(char.IsAsciiDigit))
-            .Select(match => new ItemMention(match.Groups["number"].Value.ToUpperInvariant(), CleanName(match.Groups["name"].Value)))
+            .Select(match => new ItemMention(match.Groups["number"].Value.ToUpperInvariant(), CleanName(match.Groups["name"].Value), LineAt(reply, match.Index)))
             .ToList();
 
     internal static bool NamesMatch(string written, string actual)
@@ -176,6 +224,13 @@ public sealed partial class AssistantAnswerVerifier
             || actual.EndsWith(written, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static string LineAt(string text, int index)
+    {
+        var start = text.LastIndexOf('\n', Math.Max(index - 1, 0)) + 1;
+        var end = text.IndexOf('\n', index);
+        return text[start..(end < 0 ? text.Length : end)];
+    }
+
     private static string CleanName(string value) => value.Replace("*", string.Empty, StringComparison.Ordinal).Trim(' ', '-', ':', '.', ',', '\t');
 
     [GeneratedRegex(@"(?<name>[^\n()\[\]:;]{0,80}?)\s*\(\s*(?<number>[A-Za-z]{1,10}(?:-[A-Za-z0-9]{1,12}){1,4})\s*\)", RegexOptions.CultureInvariant)]
@@ -183,6 +238,21 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"\([^)]*\)", RegexOptions.CultureInvariant)]
     private static partial Regex BracketsPattern();
+
+    [GeneratedRegex(@"not\s+(be\s+)?(free|available)|unavailable|\btaken\b|\bbooked\b|occupied|не\s+свобод|занят|недоступ|забронирован", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NotFreePattern();
+
+    [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex EmailPattern();
+
+    [GeneratedRegex(@"(?<first>\p{Lu}\p{Ll}{1,20})\s+(?<last>\p{Lu}\p{Ll}{1,25})", RegexOptions.CultureInvariant)]
+    private static partial Regex NamePairPattern();
+
+    [GeneratedRegex(@"\[([^\]\n]{1,200})\]\((?:https?://|www\.)[^)\s]{1,500}\)", RegexOptions.CultureInvariant)]
+    private static partial Regex MarkdownLinkPattern();
+
+    [GeneratedRegex(@"\(\s*(?:\*\*|__|`)\s*(?<number>[A-Za-z]{1,10}(?:-[A-Za-z0-9]{1,12}){1,4})\s*(?:\*\*|__|`)\s*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrappedNumberPattern();
 
     /// <summary>The rule that models invent most often: a following booking starting on the last day of the previous one.</summary>
     [GeneratedRegex(

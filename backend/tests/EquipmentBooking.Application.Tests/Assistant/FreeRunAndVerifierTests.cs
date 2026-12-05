@@ -119,6 +119,39 @@ public sealed class FreeRunAndVerifierTests
     }
 
     [Fact]
+    public void Markdown_links_and_bold_inventory_numbers_are_removed()
+    {
+        AssistantAnswerVerifier.NormaliseMarkup("- **Dell P2423D** ([EQ-MON-001](https://equipment.example.com/item/1)) and LG 27UL500 (**EQ-MON-002**), see [the catalogue](https://example.com).")
+            .ShouldBe("- **Dell P2423D** (EQ-MON-001) and LG 27UL500 (EQ-MON-002), see the catalogue.");
+    }
+
+    [Theory]
+    [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Anna can open the item and send a request.", true)]
+    [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Send it to anna.petrova@company.example.", true)]
+    [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Your colleague can open the item and send a request.", false)]
+    [InlineData("Is the Dell Latitude free on Monday?", "Dell Latitude 5440 (EQ-LAP-005) is free on Monday.", false)]
+    [InlineData("Моему коллеге Ивану Петрову нужен ноутбук", "Иван может открыть страницу предмета.", false)]
+    [InlineData("Моему коллеге Ивану Петрову нужен ноутбук", "Ивану Петрову подойдёт этот ноутбук.", true)]
+    public void Personal_names_and_e_mail_addresses_from_the_question_are_not_repeated(string question, string reply, bool flagged)
+    {
+        var items = new[] { new AssistantItemReference(1, "EQ-LAP-005", "Dell Latitude 5440", "Laptops") };
+
+        (AssistantAnswerVerifier.PersonalDataIssue(question, reply, items) is not null).ShouldBe(flagged);
+    }
+
+    [Fact]
+    public void The_server_answer_names_taken_items_and_lists_free_ones()
+    {
+        var free = new[] { new AssistantItemReference(1, "EQ-MON-001", "Dell P2423D", "Monitors") };
+        var taken = new[] { new AssistantItemReference(0, "EQ-MON-007", "Dell P2423D", string.Empty) };
+
+        AssistantPrompts.FreeItemsAnswer(free, taken, new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 9), russian: true)
+            .ShouldBe("Не свободны на весь период с 2026-12-07 по 2026-12-09: Dell P2423D (EQ-MON-007).\n\nПроверка по каталогу: эти предметы свободны с 2026-12-07 по 2026-12-09:\n- Dell P2423D (EQ-MON-001)");
+        AssistantPrompts.FreeItemsAnswer([], [], new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 9), russian: false)
+            .ShouldBe("The check against the catalogue shows that no item of this search is free from 2026-12-07 to 2026-12-09. Try other dates or a related category.");
+    }
+
+    [Fact]
     public void The_correction_prompt_lists_every_problem()
     {
         var prompt = AssistantPrompts.CorrectionPrompt(["EQ-MON-001 is called \"Dell P2423D\".", "EQ-MON-007 is not free."]);

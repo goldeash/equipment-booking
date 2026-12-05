@@ -278,9 +278,34 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
 
         model.Corrections.Single().ShouldContain($"EQ-TST-028 is not free for the whole range {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}");
         model.Corrections.Single().ShouldContain("EQ-TST-028 was not returned by a tool in this answer.");
-        reply.Reply.ShouldStartWith($"Checked against the catalogue, these items are free from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}:\n- ");
-        reply.Reply.ShouldNotContain("EQ-TST-028");
-        reply.Items.ShouldNotContain(item => item.InventoryNumber == "EQ-TST-028");
+        reply.Reply.ShouldStartWith($"Not free for the whole period from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}: Test camera 28 (EQ-TST-028).\n\nChecked against the catalogue, these items are free from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}:\n- ");
+        reply.Reply.Split("\n").Where(line => line.StartsWith("- ", StringComparison.Ordinal)).ShouldNotContain(line => line.Contains("EQ-TST-028"));
+    }
+
+    [Fact]
+    public async Task An_item_that_the_answer_calls_taken_is_not_flagged()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var from = Today.AddDays(95);
+        (await BookAsync(employee, Data.CheapItemIds[25], from, from.AddDays(1))).EnsureSuccessStatusCode();
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["Test camera 26 (EQ-TST-026) is taken on these days."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"Is Test camera 26 free from {from:yyyy-MM-dd} to {from.AddDays(1):yyyy-MM-dd}?"), Cancellation));
+
+        model.Corrections.ShouldAllBe(correction => !correction.Contains("is not free for the whole range"));
+    }
+
+    [Fact]
+    public async Task Bold_inventory_numbers_and_links_are_normalised_before_the_check()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["- Cinema camera ([**EQ-TST-001**](https://equipment.example.com/item/EQ-TST-001))", "- Cinema camera (**EQ-TST-001**)"]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera"), Cancellation));
+
+        model.Corrections.Single().ShouldContain("EQ-TST-001 is called \"Test camera 1\"");
+        reply.Reply.ShouldBe("- Test camera 1 (EQ-TST-001)");
     }
 
     [Fact]

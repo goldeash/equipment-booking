@@ -9,4 +9,5 @@ public static class AnswerIssueKinds
     public const string NotFree = "not_free";
     public const string WrongLanguage = "wrong_language";
     public const string WrongRule = "wrong_rule";
+    public const string PersonalData = "personal_data";
 }

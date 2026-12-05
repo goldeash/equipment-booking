@@ -131,7 +131,11 @@ public sealed class AssistantService
             if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && _tools.RequestedFrom is { } from && _tools.RequestedTo is { } to)
             {
                 // The text still offers taken items: replace it with the facts of the search instead of a contradiction.
-                reply = AssistantPrompts.FreeItemsAnswer(_tools.FreeInRequestedRange, from, to, AssistantAnswerVerifier.IsMostlyCyrillic(question));
+                var taken = issues
+                    .Where(issue => issue.Kind == AnswerIssueKinds.NotFree)
+                    .Select(issue => new AssistantItemReference(0, issue.InventoryNumber, issue.CorrectName ?? issue.InventoryNumber, string.Empty))
+                    .ToList();
+                reply = AssistantPrompts.FreeItemsAnswer(_tools.FreeInRequestedRange, taken, from, to, AssistantAnswerVerifier.IsMostlyCyrillic(question));
             }
 
             _metrics.RecordCorrection(issues.Count == 0);
@@ -174,7 +178,7 @@ public sealed class AssistantService
 
     private static string Clean(string text)
     {
-        var reply = NormalisePunctuation(text).Trim();
+        var reply = AssistantAnswerVerifier.NormaliseMarkup(NormalisePunctuation(text)).Trim();
         return reply.Length > MaxReplyLength ? reply[..MaxReplyLength] : reply;
     }
 
