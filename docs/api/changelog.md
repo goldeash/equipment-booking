@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.2 (2026-12-05)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: every date that the answer claims an item to be free on is checked against the booked periods, also when no search with dates was made ("free from 2026-12-05 for 7 days", "free 2026-12-07 to 2026-12-09", "free today"). A line with wrong dates that the model does not correct is replaced with the free periods of the item from the catalogue. When the employee disputes an answer and the model calls no tool, the answer is sent back to the model to check again.
+
 ## 1.3.1 (2026-12-05)
 
 ### Behaviour
