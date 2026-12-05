@@ -6,7 +6,7 @@ All notable changes of the Equipment Booking API. Versions follow [versioning](g
 
 ### Behaviour
 
-- `POST /api/v1/assistant/replies`: Markdown links and bold marks around inventory numbers are removed before the answer check, so every inventory number is checked. An item that the answer itself calls taken, or offers for other dates such as a shorter period within a long request, is no longer flagged. The answer must not repeat an e-mail address or a personal name from the question. When the server replaces an answer that still offers taken items, it also names those items, and it uses the date range that was checked even when a failed correction round searched other dates; `availableFrom` and `availableTo` report that range.
+- `POST /api/v1/assistant/replies`: Markdown links and bold marks around inventory numbers are removed before the answer check, so every inventory number is checked. An item that the answer itself calls taken, or offers for other dates such as a shorter period within a long request, is no longer flagged; neither is any item when the searched range is longer than the longest loan of its category, because such a range cannot be booked at all. The answer must not repeat an e-mail address or a personal name from the question. When the server replaces an answer that still offers taken items, it also names those items, and it uses the date range that was checked even when a failed correction round searched other dates; `availableFrom` and `availableTo` report that range.
 
 ## 1.3.0 (2026-12-04)
 

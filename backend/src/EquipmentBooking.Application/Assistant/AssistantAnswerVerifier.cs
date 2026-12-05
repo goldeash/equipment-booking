@@ -58,6 +58,11 @@ public sealed partial class AssistantAnswerVerifier
             .Select(item => new AssistantItemReference(item.Id, item.InventoryNumber, item.Name, item.Category!.Name))
             .ToListAsync(cancellationToken);
         var byNumber = items.ToDictionary(item => item.InventoryNumber.ToUpperInvariant());
+        var ids = items.Select(item => item.Id).ToList();
+        var longestLoan = await _db.EquipmentItems.AsNoTracking()
+            .Where(item => ids.Contains(item.Id))
+            .Select(item => new { item.Id, item.Category!.MaxLoanDays })
+            .ToDictionaryAsync(item => item.Id, item => item.MaxLoanDays, cancellationToken);
         var returned = returnedItems.Select(item => item.Id).ToHashSet();
 
         foreach (var number in numbers)
@@ -89,7 +94,10 @@ public sealed partial class AssistantAnswerVerifier
             foreach (var item in byNumber.Values)
             {
                 var taken = periods[item.Id];
-                var offeredAsFree = mentions.Any(mention =>
+                // A range longer than the longest loan of the category cannot be booked at all, so a mention of the
+                // item is about a shorter period and is not an offer for the whole range.
+                var bookable = to.DayNumber - from.DayNumber + 1 <= longestLoan[item.Id];
+                var offeredAsFree = bookable && mentions.Any(mention =>
                     mention.InventoryNumber == item.InventoryNumber.ToUpperInvariant()
                     && !NotFreePattern().IsMatch(mention.Line)
                     && !NamesOtherDates(mention.Line, from, to));

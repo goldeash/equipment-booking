@@ -306,6 +306,22 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task Items_named_for_a_range_longer_than_the_loan_limit_are_not_replaced()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var from = Today.AddDays(105);
+        (await BookAsync(employee, Data.CheapItemIds[16], from.AddDays(2), from.AddDays(3))).EnsureSuccessStatusCode();
+        const string Answer = "Cameras can be borrowed for at most 7 days. For a shorter period you could take Test camera 17 (EQ-TST-017).";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([Answer, Answer]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"Camera from {from:yyyy-MM-dd} to {from.AddDays(9):yyyy-MM-dd}"), Cancellation));
+
+        reply.Reply.ShouldBe(Answer);
+        model.Corrections.ShouldAllBe(correction => !correction.Contains("is not free for the whole range"));
+    }
+
+    [Fact]
     public async Task An_item_that_the_answer_calls_taken_is_not_flagged()
     {
         var employee = await Factory.SignInAsync(TestData.Employee);
