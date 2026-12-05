@@ -151,6 +151,15 @@ public sealed class FreeRunAndVerifierTests
             .ShouldBe("The check against the catalogue shows that no item of this search is free from 2026-12-07 to 2026-12-09. Try other dates or a related category.");
     }
 
+    [Theory]
+    [InlineData("- Canon EOS R50 (EQ-CAM-013) - free from 2026-12-07 to 2026-12-13", true)]
+    [InlineData("- Canon EOS R50 (EQ-CAM-013) - free from 2026-12-07 to 2026-12-27", false)]
+    [InlineData("- Canon EOS R50 (EQ-CAM-013) - free for the whole period", false)]
+    public void A_line_with_its_own_dates_is_not_an_offer_for_the_searched_range(string line, bool otherDates)
+    {
+        AssistantAnswerVerifier.NamesOtherDates(line, new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 27)).ShouldBe(otherDates);
+    }
+
     [Fact]
     public void The_correction_prompt_lists_every_problem()
     {

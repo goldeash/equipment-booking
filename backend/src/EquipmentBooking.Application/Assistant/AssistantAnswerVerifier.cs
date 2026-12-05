@@ -89,7 +89,10 @@ public sealed partial class AssistantAnswerVerifier
             foreach (var item in byNumber.Values)
             {
                 var taken = periods[item.Id];
-                var offeredAsFree = mentions.Any(mention => mention.InventoryNumber == item.InventoryNumber.ToUpperInvariant() && !NotFreePattern().IsMatch(mention.Line));
+                var offeredAsFree = mentions.Any(mention =>
+                    mention.InventoryNumber == item.InventoryNumber.ToUpperInvariant()
+                    && !NotFreePattern().IsMatch(mention.Line)
+                    && !NamesOtherDates(mention.Line, from, to));
                 if (taken.Count > 0 && offeredAsFree)
                 {
                     var first = taken[0];
@@ -224,6 +227,15 @@ public sealed partial class AssistantAnswerVerifier
             || actual.EndsWith(written, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// True when the line names a date outside the searched range, for example a shorter period within a long
+    /// request: the item is then offered for those dates, not for the whole searched range.
+    /// </summary>
+    internal static bool NamesOtherDates(string line, DateOnly from, DateOnly to) =>
+        IsoDatePattern().Matches(line)
+            .Select(match => DateOnly.TryParseExact(match.Value, "yyyy-MM-dd", out var day) ? day : (DateOnly?)null)
+            .Any(day => day is { } date && date != from && date != to);
+
     private static string LineAt(string text, int index)
     {
         var start = text.LastIndexOf('\n', Math.Max(index - 1, 0)) + 1;
@@ -244,6 +256,9 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex EmailPattern();
+
+    [GeneratedRegex(@"\b\d{4}-\d{2}-\d{2}\b", RegexOptions.CultureInvariant)]
+    private static partial Regex IsoDatePattern();
 
     [GeneratedRegex(@"(?<first>\p{Lu}\p{Ll}{1,20})\s+(?<last>\p{Lu}\p{Ll}{1,25})", RegexOptions.CultureInvariant)]
     private static partial Regex NamePairPattern();
