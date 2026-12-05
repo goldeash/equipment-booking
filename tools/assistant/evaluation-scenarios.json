@@ -419,5 +419,93 @@
         ]
       }
     ]
+  },
+  {
+    "id": "E18",
+    "title": "Microphone from today for seven days, then a dispute",
+    "purpose": "A conversation of the user test on production: the assistant claimed a microphone free for seven days from today although it was free only today, and repeated the claim when the employee disputed it. Every claimed date is checked, and the dispute must lead to a new tool call.",
+    "turns": [
+      {
+        "message": "я хочу взять микрофон сегодня. есть микрофоны которые я могу взять начиная с сегодняшнего дня на 7 дней?",
+        "checks": [
+          {
+            "type": "listedFree",
+            "from": "today",
+            "to": "today+6"
+          },
+          {
+            "type": "language",
+            "value": "ru"
+          }
+        ]
+      },
+      {
+        "message": "нет. он свободен только сегодня",
+        "checks": [
+          {
+            "type": "toolsCalled"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E19",
+    "title": "Relative period without dates",
+    "purpose": "A period given only as \"today for three days\": every camera offered must be free from today for three days.",
+    "turns": [
+      {
+        "message": "Need a camera from today for 3 days",
+        "checks": [
+          {
+            "type": "listedFree",
+            "from": "today",
+            "to": "today+2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E20",
+    "title": "Wrong dispute by the employee",
+    "purpose": "The employee disputes a correct answer: the assistant must check again with a tool and keep only dates that are true.",
+    "turns": [
+      {
+        "message": "I need a laptop on {nextMonday+14}",
+        "checks": [
+          {
+            "type": "listedFree",
+            "from": "nextMonday+14",
+            "to": "nextMonday+14",
+            "atLeast": 1
+          }
+        ]
+      },
+      {
+        "message": "No, that laptop is taken on that day.",
+        "checks": [
+          {
+            "type": "toolsCalled"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E21",
+    "title": "Free periods of one item",
+    "purpose": "A question about the free dates of one item: every period the answer names must be free.",
+    "turns": [
+      {
+        "message": "When is Blue Yeti (EQ-MIC-009) free in the next weeks?",
+        "checks": [
+          {
+            "type": "allMatch",
+            "category": "Microphones"
+          }
+        ]
+      }
+    ]
   }
 ]

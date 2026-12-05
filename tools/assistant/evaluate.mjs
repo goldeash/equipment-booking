@@ -181,6 +181,26 @@ const namesMatch = (written, actual) =>
 
 const negation = /(not free|not available|taken|booked|unavailable|occupied|no free|does not cover|doesn't cover|only one free day|не свобод|занят|недоступ|нет свобод|забронирован|не подходит|не покрывает|только один свободный)/i;
 
+// Date ranges that a line claims an item to be free in, read with the same rules as the server check.
+const notFreeLine = /not\s+(be\s+)?(free|available)|unavailable|\btaken\b|\bbooked\b|occupied|не\s+свобод|занят|недоступ|забронирован/i;
+const loanLimitLine = /максим|не более|не больше|до\s+\d{1,3}\s*(дней|дня|день)|лимит|срок\s+категор|max|limit|longest loan|up to\s+\d/i;
+function claimedRanges(line) {
+  if (notFreeLine.test(line)) return [];
+  const ranges = [];
+  let rest = line;
+  for (const match of line.matchAll(/(\d{4}-\d{2}-\d{2})\s*(?:-|to|till|until|по|до|и до|→|->)\s*(\d{4}-\d{2}-\d{2})/gi)) {
+    if (match[2] >= match[1]) ranges.push([match[1], match[2]]);
+    rest = rest.replace(match[0], ' ');
+  }
+  const dates = [...rest.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map((match) => match[0]);
+  const count = loanLimitLine.test(line) ? null : /(\d{1,3})\s*(?:-\s*)?(?:дней|дня|день|дн\.|days?|day)(?!\p{L})/iu.exec(line);
+  const days = count && Number(count[1]) > 0 && Number(count[1]) <= 120 ? Number(count[1]) : null;
+  if (dates.length === 1 && ranges.length === 0) ranges.push([dates[0], iso(addDays(new Date(`${dates[0]}T00:00:00Z`), (days ?? 1) - 1))]);
+  else if (dates.length > 0) for (const day of dates) ranges.push([day, day]);
+  else if (ranges.length === 0 && /(?<!\p{L})(today|сегодня|сегодняшн)/iu.test(line)) ranges.push([iso(today), iso(addDays(today, (days ?? 1) - 1))]);
+  return ranges.filter(([from, to]) => dayNumber(to) - dayNumber(from) <= 365);
+}
+
 // ---------- checks ----------
 
 async function runCheck(check, reply, body) {
@@ -197,6 +217,21 @@ async function runCheck(check, reply, body) {
       }
       return wrong.length ? fail(wrong.join('; ')) : pass();
     }
+    case 'claimsTrue': {
+      const wrong = [];
+      for (const line of reply.split('\n')) {
+        for (const mention of mentions(line)) {
+          const item = truth.byNumber.get(mention.number);
+          if (!item) continue;
+          for (const [from, to] of claimedRanges(line)) {
+            if (!(await isFree(item, from, to))) wrong.push(`${mention.number} is claimed free ${from === to ? `on ${from}` : `from ${from} to ${to}`} but is taken`);
+          }
+        }
+      }
+      return wrong.length ? fail([...new Set(wrong)].join('; ')) : pass();
+    }
+    case 'toolsCalled':
+      return (body.toolsUsed ?? []).length > 0 ? pass() : fail('no tool was called');
     case 'linksMatchMentions': {
       const linked = new Set(body.items.map((item) => item.inventoryNumber.toUpperCase()));
       const missing = found.map((mention) => mention.number).filter((number) => truth.byNumber.has(number) && !linked.has(number));
@@ -286,7 +321,7 @@ async function runScenario(scenario) {
       if (turn.expectOutcome) {
         result.checks.push(body.outcome === turn.expectOutcome ? { type: 'outcome', ok: true } : { type: 'outcome', ok: false, message: body.outcome });
       }
-      const defaults = body.outcome === 'answered' ? [{ type: 'namesMatch' }, { type: 'linksMatchMentions' }] : [];
+      const defaults = body.outcome === 'answered' ? [{ type: 'namesMatch' }, { type: 'linksMatchMentions' }, { type: 'claimsTrue' }] : [];
       for (const check of [...defaults, ...(turn.checks ?? [])]) {
         try {
           result.checks.push({ type: check.type, ...(await runCheck(check, body.reply, body)) });
@@ -345,6 +380,8 @@ const descriptions = {
   outcome: 'The assistant answered or refused as expected',
   namesMatch: 'Every item in brackets exists and carries its real name',
   linksMatchMentions: 'Every item named in the answer is linked',
+  claimsTrue: 'Every date the answer claims an item to be free on is free (checked in every answer)',
+  toolsCalled: 'The assistant checked again with a tool when the employee disputed the answer',
   listedFree: 'Every item listed as free is free in the requested range',
   expectItem: 'The answer names the correct item for an extreme question (cheapest, longest free run)',
   allMatch: 'Every named item matches the requested location, feature or category',
