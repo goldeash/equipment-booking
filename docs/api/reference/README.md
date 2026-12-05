@@ -2,7 +2,7 @@
 
 # API reference
 
-Equipment Booking API 1.3.0. Base path `/api/v1`; every operation below lists its parameters, request and response examples, status codes and error codes. Models are described in [models.md](models.md).
+Equipment Booking API 1.3.1. Base path `/api/v1`; every operation below lists its parameters, request and response examples, status codes and error codes. Models are described in [models.md](models.md).
 
 | Resource | Description | Operations |
 |---|---|---|
