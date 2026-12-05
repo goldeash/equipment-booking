@@ -322,6 +322,40 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task A_claimed_free_period_is_checked_even_without_a_search_with_dates()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var day = Today.AddDays(110);
+        (await BookAsync(employee, Data.CheapItemIds[17], day.AddDays(2), day.AddDays(3))).EnsureSuccessStatusCode();
+        var claim = $"- Test camera 18 (EQ-TST-018) - free from {day:yyyy-MM-dd}, you can take it for 7 days.";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([claim, claim]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera for 7 days, please"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"The answer says that EQ-TST-018 is free from {day:yyyy-MM-dd} to {day.AddDays(6):yyyy-MM-dd}, but it is taken from {day.AddDays(2):yyyy-MM-dd}");
+        reply.Reply.ShouldStartWith("- Test camera 18 (EQ-TST-018) - free according to the catalogue: ");
+        reply.Reply.ShouldNotContain("you can take it for 7 days");
+    }
+
+    [Fact]
+    public async Task A_disputed_answer_without_a_new_tool_call_is_sent_back()
+    {
+        var model = new ScriptedModel { Replies = new(["- Test camera 1 (EQ-TST-001) - free.", "- Test camera 1 (EQ-TST-001) - free."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+        var request = new AssistantRequest(
+        [
+            new AssistantMessage(AssistantRoles.User, "A camera"),
+            new AssistantMessage(AssistantRoles.Assistant, "- Test camera 1 (EQ-TST-001) - free."),
+            new AssistantMessage(AssistantRoles.User, "нет. он свободен только сегодня"),
+        ]);
+
+        await client.PostAsJsonAsync("/api/v1/assistant/replies", request, Cancellation);
+
+        model.Corrections.Single().ShouldContain("The employee says that the earlier answer is wrong, but no tool was called.");
+    }
+
+    [Fact]
     public async Task An_item_that_the_answer_calls_taken_is_not_flagged()
     {
         var employee = await Factory.SignInAsync(TestData.Employee);

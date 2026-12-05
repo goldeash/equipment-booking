@@ -160,6 +160,44 @@ public sealed class FreeRunAndVerifierTests
         AssistantAnswerVerifier.NamesOtherDates(line, new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 27)).ShouldBe(otherDates);
     }
 
+    [Theory]
+    [InlineData("нет. он свободен только сегодня", true)]
+    [InlineData("No, it is taken on Monday", true)]
+    [InlineData("Dell P2423D (EQ-MON-007) у него же не такие даты", true)]
+    [InlineData("Which dates is it free on?", false)]
+    [InlineData("это не так, проверь", true)]
+    [InlineData("Нужен ноутбук на неделю", false)]
+    [InlineData("I need a camera tomorrow", false)]
+    public void Disputes_of_the_employee_are_recognised(string question, bool dispute)
+    {
+        (AssistantAnswerVerifier.IsDispute(question)).ShouldBe(dispute);
+    }
+
+    public static TheoryData<string, string> DateClaims => new()
+    {
+        { "- Blue Yeti (EQ-MIC-009) - свободен с 2026-12-05, можно взять на 7 дней.", "2026-12-05..2026-12-11" },
+        { "- Canon EOS R50 (EQ-CAM-013) - free from 2026-12-07 to 2026-12-13", "2026-12-07..2026-12-13" },
+        { "- Dell P2423D (EQ-MON-001) - свободен 2026-12-07 по 2026-12-09", "2026-12-07..2026-12-09" },
+        { "- Lenovo (EQ-LAP-010) - free 2026-12-14 - 2026-12-16 (3 days)", "2026-12-14..2026-12-16" },
+        { "- Blue Yeti (EQ-MIC-006) - свободен с 2026-12-06, самая длинная серия 2027-01-01 - 2027-04-03 (93 дня)", "2027-01-01..2027-04-03;2026-12-06..2026-12-06" },
+        { "- Blue Yeti (EQ-MIC-009) - свободен сегодня, можно взять на 3 дня", "2026-12-05..2026-12-07" },
+        { "- Blue Yeti (EQ-MIC-009) - свободен сегодня", "2026-12-05..2026-12-05" },
+        { "- Jabra (EQ-HEA-001) - свободен с 2026-12-02, максимальный срок 14 дней", "2026-12-02..2026-12-02" },
+        { "- Blue Yeti (EQ-MIC-003) - занят до 2026-12-13", "" },
+        { "- Dell P2423D (EQ-MON-007) - not free from 2026-12-07 to 2026-12-09", "" },
+        { "- Dell P2423D (EQ-MON-007) - a good monitor for a second screen", "" },
+        { "- Dell P2423D (EQ-MON-007) - free from 2026-12-05 to 2028-12-05", "" },
+    };
+
+    [Theory]
+    [MemberData(nameof(DateClaims))]
+    public void Date_claims_of_a_line_are_read_as_ranges(string line, string expected)
+    {
+        var ranges = AssistantAnswerVerifier.ClaimedFreeRanges(line, new DateOnly(2026, 12, 5));
+
+        string.Join(";", ranges.Select(range => $"{range.From:yyyy-MM-dd}..{range.To:yyyy-MM-dd}")).ShouldBe(expected);
+    }
+
     [Fact]
     public void The_correction_prompt_lists_every_problem()
     {
