@@ -71,7 +71,7 @@ Every page after sign in is loaded on demand. All routes except sign in require 
 ## Approach
 
 - Component based architecture with a feature based folder structure; pages compose feature components, components never call `fetch` directly.
-- Server state with TanStack Query (caching, loading and error states, invalidation after mutations); global client state with Zustand (session: user and access token); local state with React state and react-hook-form.
+- Server state with TanStack Query (caching, loading and error states, invalidation after mutations); an open booking page refreshes its status every 15 seconds and when the tab gets focus again until the booking reaches a final status (declined, cancelled, returned), and my bookings and the approval queue refresh every 30 seconds, so a decision of the manager appears without a reload; global client state with Zustand (session: user and access token); local state with React state and react-hook-form.
 - Forms use react-hook-form with zod schemas; server validation errors (`errors` in problem details) are shown next to the fields.
 - At the first sign in the layout shows the privacy notice as a dialog that the user acknowledges (`PUT /me/privacy-notice-acknowledgement`); later it is available at `/privacy`.
 - Every route except sign in is protected by `RequireAuth`; administrator and manager pages also by `RequireRole`. Pages are code split with lazy routes.
@@ -169,6 +169,7 @@ npm run test:coverage
 | `features/booking/BookingForm.test.tsx` | Integration with MSW: validation message, overlap conflict from the API, no request for a range over taken days, navigation after success |
 | `shared/ui/QueryState.test.tsx` | Unit: not found and access denied without retry, retry for server errors |
 | `features/assistant/AssistantPage.test.tsx` | Integration with MSW: sending, history sent with follow-ups, item links with dates, 503 message and retry, new conversation, Markdown without HTML injection |
+| `features/booking/BookingDetailsPage.test.tsx` | Integration with MSW: a status changed on the server appears without a reload when the tab gets focus; refresh stops in final statuses |
 | `features/catalogue/CataloguePage.test.tsx` | Integration with MSW: list with statuses including items without free dates, keyword sent to the API and filtered result |
 
 End-to-end tests run the production build (`vite build` and `vite preview`) in Chromium with a desktop and a mobile (Pixel 7) viewport. The API is answered inside the browser by `e2e/support/mockApi.ts`, so the tests need no backend, no database and no secrets, and never change real data. The first run downloads the browser:
@@ -182,6 +183,16 @@ npm run test:e2e
 |---|---|
 | `e2e/sign-in-and-search.spec.ts` | Opening the application redirects to sign in; a wrong password shows the error; sign in, the catalogue lists the items, a keyword search narrows the list, the item card opens |
 | `e2e/request-equipment.spec.ts` | Sign in, open an item with dates chosen in the catalogue, an empty purpose is rejected without a request, the request is sent with the chosen dates and purpose, the booking page shows the request with the status Requested |
+
+One end-to-end test runs against the real API and a database with the demo data (`playwright.server.config.ts`, folder `e2e-server`); the API serves the built application from `wwwroot`, as in production. It needs a running API and the password of the demo accounts, and it creates a booking and a decision in that database, so it runs in CI against the test database:
+
+```bash
+EB_E2E_URL=http://localhost:8080 EB_E2E_PASSWORD=... npm run test:e2e:server
+```
+
+| End-to-end test | Scenario |
+|---|---|
+| `e2e-server/role-flow.spec.ts` | The employee requests the most valuable item free on two days; the request is routed to the manager; the manager finds it in the approval queue and approves it with a comment; the booking page that the employee opened before the decision shows Approved and the comment without a reload; my bookings lists the booking |
 
 The HTML report is written to `playwright-report`; in CI it is kept as the run artifact `playwright-report`, with screenshots and traces of failed tests.
 

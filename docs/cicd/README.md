@@ -21,13 +21,13 @@ Example runs: [successful run with deployment](https://github.com/goldeash/equip
 | Tool, what is automated and why, artifacts, environments | Sections [What is automated and why](#what-is-automated-and-why), [Artifacts](#artifacts), [Environments](#environments) | Read this document |
 | CI: code checks (lint, format) | Job Backend, step "Check formatting and code style" (`dotnet format`); job Frontend, steps "Lint (ESLint)", "Check formatting (Prettier)", "Type check"; job API documentation, step "Lint the OpenAPI document (Redocly CLI)" | Step logs of any run; lint problems appear as annotations on the run page |
 | CI: build | Job Backend, step "Build (warnings are errors)"; job Frontend, step "Build" | Step logs |
-| CI: tests (unit, integration, end-to-end) | Job Backend, step "Run unit and integration tests with coverage"; job Frontend, steps "Run tests" and "End-to-end tests (Playwright, desktop and mobile)" | Run summary: tables "Backend tests", "Frontend tests", "End-to-end tests" with the number of tests per suite |
+| CI: tests (unit, integration, end-to-end) | Job Backend, step "Run unit and integration tests with coverage"; job Frontend, steps "Run tests" and "End-to-end tests (Playwright, desktop and mobile)"; job End-to-end tests against the server, step "End-to-end tests with two roles against the API and the database" | Run summary: tables "Backend tests", "Frontend tests", "End-to-end tests", "End-to-end tests against the server" with the number of tests per suite |
 | Automatic start: push, pull request, manual | `on:` block of [ci-cd.yml](../../.github/workflows/ci-cd.yml) | Actions tab: event of each run (push, pull_request, workflow_dispatch) |
 | Dependency caching | `actions/cache` for NuGet and Playwright, `actions/setup-node` npm cache, Docker layer cache `type=gha` | Step logs "Cache NuGet packages", "Post Cache ..." show cache hits |
-| Artifacts | Steps "Upload ..." and "Push the image" | Run page, section Artifacts: `backend-test-results`, `migrations-bundle`, `frontend-dist`, `playwright-report`; image `ghcr.io/goldeash/equipment-booking` in the repository packages |
+| Artifacts | Steps "Upload ..." and "Push the image" | Run page, section Artifacts: `backend-test-results`, `migrations-bundle`, `frontend-dist`, `playwright-report`, `playwright-server-report`; image `ghcr.io/goldeash/equipment-booking` in the repository packages |
 | Pipeline fails on build or test errors | Every step without `continue-on-error`; jobs depend on each other with `needs` | [Failed run](https://github.com/goldeash/equipment-booking/actions/runs/45044564506): the Backend job failed, the image and deployment jobs were skipped |
 | Clear logs and reports | Named steps; test summary and coverage table written to the job summary | Run summary of the [successful run](https://github.com/goldeash/equipment-booking/actions/runs/45159104582) |
-| Deployment errors handled | `needs: [backend, frontend, api-docs]` before the image, smoke test of the container before the push, `tools/ci/render-deploy.sh` polls `/health/ready` until the new version is healthy | Job Container image, step "Check that the container starts and serves the application"; job Deploy to production, step "Deploy the image and wait for the new version" |
+| Deployment errors handled | `needs: [backend, frontend, api-docs, server-e2e]` before the image, smoke test of the container before the push, `tools/ci/render-deploy.sh` polls `/health/ready` until the new version is healthy | Job Container image, step "Check that the container starts and serves the application"; job Deploy to production, step "Deploy the image and wait for the new version" |
 | CD: deployment | Job Deploy to production: migrations bundle, Render deploy hook with the image tag | https://equipment-booking-56wo.onrender.com/health/live returns the deployed commit in `version`; the run page shows the environment `production` with its URL |
 | Secrets in secure storage, none in code or YAML | GitHub repository and environment secrets, Render environment variables; see [Configuration and secrets](#configuration-and-secrets) | Search the repository: no connection strings, keys or passwords; workflows read `secrets.*` only |
 | Static security analysis | Job Backend, step "Check NuGet packages for known vulnerabilities"; job Frontend, step "Audit dependencies for known vulnerabilities" (`npm audit`) | Step logs |
@@ -52,6 +52,10 @@ flowchart LR
         docs["API documentation<br/>Redocly lint,<br/>reference check"]
     end
 
+    backend --> e2e
+    frontend --> e2e
+    e2e["End-to-end tests against the server<br/>API with the built application,<br/>demo data, employee and manager"]
+    e2e --> image
     backend --> image
     frontend --> image
     docs --> image
@@ -64,7 +68,7 @@ flowchart LR
     image --> push
 ```
 
-The three CI jobs run in parallel. The image is built only when all of them pass, and production is changed only when the image is built; a failing step stops the run and nothing is deployed.
+The three CI jobs run in parallel; the end-to-end tests against the server start when the backend and frontend jobs pass. The image is built only when all of them pass, and production is changed only when the image is built; a failing step stops the run and nothing is deployed.
 
 ## What is automated and why
 
@@ -83,6 +87,8 @@ The three CI jobs run in parallel. The image is built only when all of them pass
 | Frontend | Vitest | Component and page tests; the summary shows the number of tests |
 | Frontend | Playwright | End-to-end tests of the production build in Chromium on a desktop and a mobile viewport; the summary shows the number of tests, the HTML report is kept as an artifact |
 | Frontend | `npm run build` | Production build of the single page application |
+| End-to-end tests against the server | Migrations bundle and demo data in the test database, API started with the built application in `wwwroot` | Runs the application as in production, with a password and a signing key created for the run only |
+| End-to-end tests against the server | Playwright with two browser contexts | An employee requests an expensive item, the manager approves it in the approval queue, and the open booking page of the employee shows the new status without a reload; catches faults between the pages, the API and the database that tests with a mocked API cannot see |
 | Frontend | `npm audit --audit-level=moderate` | Fails on npm packages with known vulnerabilities |
 | API documentation | Redocly CLI lint | Validates the OpenAPI document and its examples |
 | API documentation | Regenerate the Markdown reference | Fails when `docs/api/reference` does not match the OpenAPI document |
@@ -115,7 +121,7 @@ The image tag is the full commit SHA, and the running application reports the sa
 | Test | GitHub Actions runner, backend job | `equipment_booking_test`, rebuilt by the integration tests on every run | Repository secrets |
 | Production | Render web service from the container image | `equipment_booking_prod` | Environment variables of the Render service and the GitHub environment `production` |
 
-The integration tests rebuild the schema of the test database, so backend jobs never run at the same time (`concurrency: test-database`). When several runs wait for the database, GitHub keeps only the newest one waiting and marks the older waiting run as cancelled. Deployments never overlap either (`concurrency: production`).
+The integration tests rebuild the schema of the test database and the end-to-end tests against the server load the demo data into it, so these jobs never run at the same time (`concurrency: test-database`). When several runs wait for the database, GitHub keeps only the newest one waiting and marks the older waiting run as cancelled. Deployments never overlap either (`concurrency: production`).
 
 ## Configuration and secrets
 
