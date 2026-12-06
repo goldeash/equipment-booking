@@ -2,6 +2,9 @@
 // to a Markdown file. No dependencies; Node.js 20 or later.
 //   EB_API_URL=https://... EB_EMAIL=employee@company.example EB_PASSWORD=... EB_DELAY_MS=20000 node tools/assistant/run-dialogs.mjs <scenarios.json> <output.md>
 // EB_DELAY_MS is the pause between messages; the free tier of the provider limits tokens per minute.
+// EB_MAX_TOKENS stops the recording before the next dialog once the dialogs used that many tokens, read from the
+// assistant metrics with the administrator account EB_ADMIN_EMAIL (default admin@company.example, same password),
+// so that the daily token limit of the provider stays available for the users of the application.
 
 import fs from 'node:fs';
 
@@ -16,11 +19,11 @@ if (!scenarioFile || !outputFile || !password) {
 
 const scenarios = JSON.parse(fs.readFileSync(scenarioFile, 'utf8'));
 
-async function signIn() {
+async function signIn(account = email) {
   const response = await fetch(`${baseUrl}/api/v1/auth/sessions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email: account, password }),
   });
   if (!response.ok) throw new Error(`Sign in failed with HTTP ${response.status}`);
   return (await response.json()).accessToken;
@@ -40,8 +43,27 @@ async function ask(token, messages) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const token = await signIn();
 const lines = [];
+const maxTokens = Number(process.env.EB_MAX_TOKENS ?? 0);
+const adminToken = maxTokens > 0 ? await signIn(process.env.EB_ADMIN_EMAIL ?? 'admin@company.example') : null;
+
+async function usedTokens() {
+  const response = await fetch(`${baseUrl}/api/v1/assistant/metrics`, { headers: { Authorization: `Bearer ${adminToken}` } });
+  if (!response.ok) throw new Error(`Reading the assistant metrics failed with HTTP ${response.status}`);
+  const metrics = await response.json();
+  return metrics.inputTokens + metrics.outputTokens;
+}
+
+const startTokens = adminToken ? await usedTokens() : 0;
+let recorded = 0;
 
 for (const scenario of scenarios) {
+  if (adminToken) {
+    const used = (await usedTokens()) - startTokens;
+    if (used >= maxTokens) {
+      console.error(`Stopped after ${recorded} dialogs: they used ${used} tokens, the limit is ${maxTokens}.`);
+      break;
+    }
+  }
   const history = [];
   lines.push(`### ${scenario.title}`, '', scenario.purpose, '');
   for (const text of scenario.turns) {
@@ -63,7 +85,9 @@ for (const scenario of scenarios) {
     }
     await sleep(Number(process.env.EB_DELAY_MS ?? 6500));
   }
+  recorded += 1;
 }
 
 fs.writeFileSync(outputFile, lines.join('\n'));
-console.log(`Wrote ${scenarios.length} dialogs to ${outputFile}`);
+const total = adminToken ? `; tokens used: ${(await usedTokens()) - startTokens}` : '';
+console.log(`Wrote ${recorded} of ${scenarios.length} dialogs to ${outputFile}${total}`);
