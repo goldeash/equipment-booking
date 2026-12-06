@@ -207,4 +207,76 @@ public sealed class FreeRunAndVerifierTests
         prompt.ShouldContain("- EQ-MON-007 is not free.");
         prompt.ShouldContain("Do not mention this check.");
     }
+
+    private static readonly AssistantItemReference[] Laptops =
+    [
+        new(2, "EQ-LAP-002", "Lenovo ThinkPad T14 Gen 4", "Laptops"),
+        new(5, "EQ-LAP-005", "Dell Latitude 5440", "Laptops"),
+    ];
+
+    [Theory]
+    [InlineData("- No laptops are free on 2026-12-21. Consider booking on a different date.")]
+    [InlineData("None of the laptops is available that day.")]
+    [InlineData("К сожалению, нет свободных ноутбуков на 2026-12-21.")]
+    [InlineData("Все ноутбуки заняты в этот день.")]
+    public void Saying_that_nothing_is_free_when_the_search_returned_free_items_is_flagged(string reply)
+    {
+        var day = new DateOnly(2026, 12, 21);
+
+        var issue = AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", reply, Laptops, Laptops, day, day, Start);
+
+        issue.ShouldNotBeNull();
+        issue.Kind.ShouldBe(AnswerIssueKinds.MissedFreeItems);
+        issue.Instruction.ShouldBe("The search for 2026-12-21 to 2026-12-21 returned free items: Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002), Dell Latitude 5440 (EQ-LAP-005). Do not say that nothing is free; offer these items.");
+    }
+
+    [Fact]
+    public void Saying_that_nothing_is_free_without_a_search_for_the_asked_dates_is_flagged()
+    {
+        var issue = AssistantAnswerVerifier.NothingFreeIssue("Need a laptop from today for 3 days", "No laptops are available.", Laptops, [], null, null, Start);
+
+        issue.ShouldNotBeNull();
+        issue.Kind.ShouldBe(AnswerIssueKinds.RangeNotSearched);
+        issue.Instruction.ShouldContain("availableFrom 2026-12-01 and availableTo 2026-12-03");
+    }
+
+    [Fact]
+    public void A_search_for_other_dates_does_not_prove_that_the_asked_dates_are_taken()
+    {
+        var other = new DateOnly(2026, 12, 22);
+
+        var issue = AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "No laptops are free on that day.", Laptops, [], other, other, Start);
+
+        issue.ShouldNotBeNull().Kind.ShouldBe(AnswerIssueKinds.RangeNotSearched);
+    }
+
+    [Fact]
+    public void A_true_answer_that_nothing_is_free_is_not_flagged()
+    {
+        var day = new DateOnly(2026, 12, 21);
+
+        AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "No laptops are free on 2026-12-21.", Laptops, [], day, day, Start).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Nothing_is_compared_when_no_tool_returned_any_item()
+    {
+        AssistantAnswerVerifier.NothingFreeIssue("I need a 3D printer on 2026-12-21", "The catalogue has no 3D printer, none is available.", [], [], null, null, Start).ShouldBeNull();
+    }
+
+    [Fact]
+    public void An_answer_that_names_items_is_left_to_the_other_checks()
+    {
+        var day = new DateOnly(2026, 12, 21);
+
+        AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "Dell Latitude 5440 (EQ-LAP-005) is free; the others are taken.", Laptops, Laptops, day, day, Start).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_positive_answer_without_item_names_is_not_flagged()
+    {
+        var day = new DateOnly(2026, 12, 21);
+
+        AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "Two laptops are free on that day.", Laptops, Laptops, day, day, Start).ShouldBeNull();
+    }
 }

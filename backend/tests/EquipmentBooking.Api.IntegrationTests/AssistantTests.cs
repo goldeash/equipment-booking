@@ -356,6 +356,33 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task An_answer_that_nothing_is_free_while_the_search_found_free_items_is_replaced()
+    {
+        var day = Today.AddDays(130);
+        const string Wrong = "No cameras are free on that day. Consider a different date.";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([Wrong, Wrong]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask($"Camera from {day:yyyy-MM-dd} to {day:yyyy-MM-dd}"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"The search for {day:yyyy-MM-dd} to {day:yyyy-MM-dd} returned free items: ");
+        reply.Reply.ShouldStartWith($"Checked against the catalogue, these items are free from {day:yyyy-MM-dd} to {day:yyyy-MM-dd}:\n- ");
+        reply.Reply.ShouldNotContain("No cameras are free");
+        reply.Items.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_answer_that_nothing_is_free_without_a_search_for_the_asked_dates_is_sent_back()
+    {
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new(["No cameras are available.", "No cameras are available."]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("Need a camera from today for 3 days"), Cancellation);
+
+        model.Corrections.Single().ShouldContain($"availableFrom {Today:yyyy-MM-dd} and availableTo {Today.AddDays(2):yyyy-MM-dd}");
+    }
+
+    [Fact]
     public async Task An_item_that_the_answer_calls_taken_is_not_flagged()
     {
         var employee = await Factory.SignInAsync(TestData.Employee);
