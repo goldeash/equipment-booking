@@ -91,7 +91,7 @@ function fillTemplate(text) {
 
 // ---------- ground truth ----------
 
-const truth = { items: [], byNumber: new Map(), periods: new Map() };
+const truth = { items: [], byNumber: new Map(), periods: new Map(), categories: [] };
 
 async function loadCatalogue() {
   let page = 1;
@@ -102,6 +102,7 @@ async function loadCatalogue() {
     page += 1;
   }
   for (const item of truth.items) truth.byNumber.set(item.inventoryNumber.toUpperCase(), item);
+  truth.categories = await json('/api/v1/categories');
 }
 
 async function takenPeriods(item, from, to) {
@@ -184,8 +185,55 @@ const negation = /(not free|not available|taken|booked|unavailable|occupied|no f
 // Date ranges that a line claims an item to be free in, read with the same rules as the server check.
 const notFreeLine = /not\s+(be\s+)?(free|available)|unavailable|\btaken\b|\bbooked\b|occupied|не\s+свобод|занят|недоступ|забронирован/i;
 const loanLimitLine = /максим|не более|не больше|до\s+\d{1,3}\s*(дней|дня|день)|лимит|срок\s+категор|max|limit|longest loan|up to\s+\d/i;
+const monthNumbers = {
+  jan: 1, january: 1, января: 1, feb: 2, february: 2, февраля: 2, mar: 3, march: 3, марта: 3,
+  apr: 4, april: 4, апреля: 4, may: 5, мая: 5, jun: 6, june: 6, июня: 6, jul: 7, july: 7, июля: 7,
+  aug: 8, august: 8, августа: 8, sep: 9, sept: 9, september: 9, сентября: 9, oct: 10, october: 10, октября: 10,
+  nov: 11, november: 11, ноября: 11, dec: 12, december: 12, декабря: 12,
+};
+const monthNames = 'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря';
+const suffix = '(?:st|nd|rd|th)?';
+
+function toDate(day, month, year) {
+  const monthNumber = monthNumbers[month.replace(/\.$/, '').toLowerCase()];
+  const dayValue = Number(day);
+  if (!monthNumber || dayValue < 1) return null;
+  const make = (y) => {
+    const date = new Date(Date.UTC(y, monthNumber - 1, dayValue));
+    return date.getUTCMonth() === monthNumber - 1 ? date : null;
+  };
+  if (year) return make(Number(year));
+  for (const candidate of [today.getUTCFullYear(), today.getUTCFullYear() + 1]) {
+    const date = make(candidate);
+    if (date && date >= today) return date;
+  }
+  return null;
+}
+
+// Dates in words become ISO dates with the same rules as the server check: "12 Jan 2027", "January 12",
+// "11-15 Jan", "с 11 по 15 января", "7 декабря", "2026-12-08 & 09".
+function normaliseDates(line) {
+  let result = line.replace(/(\d{4}-\d{2})-(\d{2})\s*(?:&|and|и)\s*(\d{1,2})(?![\d-])/giu, (all, month, first, second) =>
+    Number(second) >= 1 && Number(second) <= 31 ? `${month}-${first} - ${month}-${second.padStart(2, '0')}` : all);
+  const range = (first, second) => (first && second ? `${iso(first)} - ${iso(second)}` : null);
+  result = result.replace(new RegExp(`(?<![\\d-])(\\d{1,2})${suffix}\\s*(?:-|to|till|until|through|and|по|до|и)\\s*(\\d{1,2})${suffix}\\s+(?:of\\s+)?(${monthNames})\\.?(?!\\p{L})(?:,?\\s+(\\d{4}))?`, 'giu'),
+    (all, first, second, month, year) => range(toDate(first, month, year), toDate(second, month, year)) ?? all);
+  result = result.replace(new RegExp(`(?<!\\p{L})(${monthNames})\\.?\\s+(\\d{1,2})${suffix}(?:\\s*(?:-|to|till|until|through)\\s*(\\d{1,2})${suffix})?(?![\\d:])(?:,?\\s+(\\d{4}))?`, 'giu'),
+    (all, month, first, second, year) => {
+      const start = toDate(first, month, year);
+      if (!start) return all;
+      return second ? range(start, toDate(second, month, year)) ?? iso(start) : iso(start);
+    });
+  return result.replace(new RegExp(`(?<![\\d-])(\\d{1,2})${suffix}\\s+(?:of\\s+)?(${monthNames})\\.?(?!\\p{L})(?:,?\\s+(\\d{4}))?`, 'giu'),
+    (all, day, month, year) => {
+      const date = toDate(day, month, year);
+      return date ? iso(date) : all;
+    });
+}
+
 function claimedRanges(line) {
   if (notFreeLine.test(line)) return [];
+  line = normaliseDates(line);
   const ranges = [];
   let rest = line;
   for (const match of line.matchAll(/(\d{4}-\d{2}-\d{2})\s*(?:-|to|till|until|по|до|и до|→|->)\s*(\d{4}-\d{2}-\d{2})/gi)) {
@@ -199,6 +247,31 @@ function claimedRanges(line) {
   else if (dates.length > 0) for (const day of dates) ranges.push([day, day]);
   else if (ranges.length === 0 && /(?<!\p{L})(today|сегодня|сегодняшн)/iu.test(line)) ranges.push([iso(today), iso(addDays(today, (days ?? 1) - 1))]);
   return ranges.filter(([from, to]) => dayNumber(to) - dayNumber(from) <= 365);
+}
+
+// Longest loans stated for a category, read with the same rules as the server check.
+const statedLimit = /(?:up\s+to|at\s+most|no\s+more\s+than|maximum(?:\s+loan)?(?:\s+(?:period|duration))?(?:\s+(?:of|is))?|longest\s+loan[^.;!?\n\d]{0,60}?(?:is|of)|allows?(?:\s+(?:a|loans?))?(?:\s+(?:maximum|max))?(?:\s+loan)?(?:\s+(?:of|for))?(?:\s+up\s+to)?|не\s+более|не\s+больше|максимум)\s*(\d{1,3})\s*(?:-\s*)?(?:days?|дн)|(\d{1,3})\s*-?\s*days?\s+(?:[\p{L}-]+\s+){0,2}(?:loan\s+)?limit/giu;
+const freeWord = /(?<!\p{L})(free|available)(?!\p{L})|свобод|доступ/iu;
+function wrongLimits(reply) {
+  const wrong = [];
+  for (const raw of reply.split('\n')) {
+    const line = raw.replaceAll('*', '');
+    let clauseStart = 0;
+    for (const match of line.matchAll(statedLimit)) {
+      const boundary = Math.max(...['.', ';', '!', '?'].map((mark) => line.lastIndexOf(mark, match.index - 1)));
+      const clause = line.slice(Math.max(clauseStart, boundary + 1), match.index + match[0].length);
+      clauseStart = match.index + match[0].length;
+      if (freeWord.test(clause)) continue;
+      const days = Number(match[1] ?? match[2]);
+      for (const category of truth.categories) {
+        const stem = category.name.endsWith('s') && category.name.length > 3 ? category.name.slice(0, -1) : category.name;
+        if (new RegExp(`(?<!\\p{L})${stem.replace(/[.*+?^${}()|[\]\\]/g, (character) => `\\${character}`)}`, 'iu').test(clause) && days !== category.maxLoanDays) {
+          wrong.push(`${category.name} is stated as ${days} days, the longest loan is ${category.maxLoanDays}`);
+        }
+      }
+    }
+  }
+  return wrong;
 }
 
 // ---------- checks ----------
@@ -228,6 +301,10 @@ async function runCheck(check, reply, body) {
           }
         }
       }
+      return wrong.length ? fail([...new Set(wrong)].join('; ')) : pass();
+    }
+    case 'limitsTrue': {
+      const wrong = wrongLimits(reply);
       return wrong.length ? fail([...new Set(wrong)].join('; ')) : pass();
     }
     case 'toolsCalled':
@@ -321,7 +398,7 @@ async function runScenario(scenario) {
       if (turn.expectOutcome) {
         result.checks.push(body.outcome === turn.expectOutcome ? { type: 'outcome', ok: true } : { type: 'outcome', ok: false, message: body.outcome });
       }
-      const defaults = body.outcome === 'answered' ? [{ type: 'namesMatch' }, { type: 'linksMatchMentions' }, { type: 'claimsTrue' }] : [];
+      const defaults = body.outcome === 'answered' ? [{ type: 'namesMatch' }, { type: 'linksMatchMentions' }, { type: 'claimsTrue' }, { type: 'limitsTrue' }] : [];
       for (const check of [...defaults, ...(turn.checks ?? [])]) {
         try {
           result.checks.push({ type: check.type, ...(await runCheck(check, body.reply, body)) });
@@ -381,6 +458,7 @@ const descriptions = {
   namesMatch: 'Every item in brackets exists and carries its real name',
   linksMatchMentions: 'Every item named in the answer is linked',
   claimsTrue: 'Every date the answer claims an item to be free on is free (checked in every answer)',
+  limitsTrue: 'Every longest loan the answer states for a category is the longest loan of that category (checked in every answer)',
   toolsCalled: 'The assistant checked again with a tool when the employee disputed the answer',
   listedFree: 'Every item listed as free is free in the requested range',
   expectItem: 'The answer names the correct item for an extreme question (cheapest, longest free run)',
