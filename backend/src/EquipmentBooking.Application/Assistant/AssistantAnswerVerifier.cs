@@ -177,6 +177,48 @@ public sealed partial class AssistantAnswerVerifier
             : null;
     }
 
+    /// <summary>
+    /// An answer that names no item and says that nothing is free must agree with the search: the last dated search
+    /// returned no free item, and it covered the dates of the question when the question gives dates. When no tool
+    /// returned any item, the catalogue has no such item and there is nothing to compare.
+    /// </summary>
+    public static AnswerIssue? NothingFreeIssue(
+        string question,
+        string reply,
+        IReadOnlyCollection<AssistantItemReference> returnedItems,
+        IReadOnlyCollection<AssistantItemReference> freeInRequestedRange,
+        DateOnly? requestedFrom,
+        DateOnly? requestedTo,
+        DateOnly today)
+    {
+        if (returnedItems.Count == 0 || Mentions(reply).Count > 0 || !NothingFreePattern().IsMatch(reply))
+        {
+            return null;
+        }
+
+        var asked = ClaimedFreeRanges(question, today);
+        (DateOnly From, DateOnly To)? askedRange = asked.Count == 0 ? null : (asked.Min(range => range.From), asked.Max(range => range.To));
+        var searchedAsked = askedRange is null || (requestedFrom == askedRange.Value.From && requestedTo == askedRange.Value.To);
+        if (!searchedAsked)
+        {
+            return new AnswerIssue(
+                AnswerIssueKinds.RangeNotSearched,
+                string.Empty,
+                $"The employee asked about {askedRange!.Value.From:yyyy-MM-dd} to {askedRange.Value.To:yyyy-MM-dd}, but no search was made for exactly these dates. Search with availableFrom {askedRange.Value.From:yyyy-MM-dd} and availableTo {askedRange.Value.To:yyyy-MM-dd} and answer with what it returns.");
+        }
+
+        if (freeInRequestedRange.Count == 0 || requestedFrom is null || requestedTo is null)
+        {
+            return null;
+        }
+
+        var names = string.Join(", ", freeInRequestedRange.Select(item => $"{item.Name} ({item.InventoryNumber})"));
+        return new AnswerIssue(
+            AnswerIssueKinds.MissedFreeItems,
+            string.Empty,
+            $"The search for {requestedFrom:yyyy-MM-dd} to {requestedTo:yyyy-MM-dd} returned free items: {names}. Do not say that nothing is free; offer these items.");
+    }
+
     /// <summary>True when most letters of the text, outside brackets, are Cyrillic.</summary>
     public static bool IsMostlyCyrillic(string text) => CyrillicShare(text) is >= 0.5;
 
@@ -383,6 +425,9 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"not\s+(be\s+)?(free|available)|unavailable|\btaken\b|\bbooked\b|occupied|не\s+свобод|занят|недоступ|забронирован", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NotFreePattern();
+
+    [GeneratedRegex(@"\bno\s+(?:\w+\s+){0,3}(?:is|are)\s+(?:free|available)|\bno\s+(?:free|available)\b|\bnone\b|not\s+(?:be\s+)?(?:free|available)|unavailable|\btaken\b|\bbooked\b|нет\s+(?:\w+\s+){0,2}(?:свободн|доступн)|ни\s+од(?:ин|на|но)|все\s+(?:\w+\s+)?занят|не\s+свобод|недоступ|занят", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NothingFreePattern();
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex EmailPattern();

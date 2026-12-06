@@ -97,7 +97,7 @@ public sealed class AssistantService
         var reply = Clean(completion.Text);
         var inputTokens = completion.InputTokens;
         var outputTokens = completion.OutputTokens;
-        var issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, today, _tools.ToolsUsed.Count, cancellationToken);
+        var issues = await CheckAsync(question, reply, today, cancellationToken);
 
         // The searched range and its free items at the time of the last accepted check: a failed correction round can
         // run other searches, and the answer must be judged and rebuilt with the range it was checked against.
@@ -119,7 +119,7 @@ public sealed class AssistantService
                     reply = correctedReply;
                     completion = correction;
                     corrected = true;
-                    issues = await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, today, _tools.ToolsUsed.Count, cancellationToken);
+                    issues = await CheckAsync(question, reply, today, cancellationToken);
                     checkedRange = new CheckedRange(_tools.RequestedFrom, _tools.RequestedTo, [.. _tools.FreeInRequestedRange]);
                 }
                 else
@@ -134,7 +134,12 @@ public sealed class AssistantService
 
             reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
             reply = await _verifier.ReplaceWrongDateLinesAsync(reply, issues, today, AssistantAnswerVerifier.IsMostlyCyrillic(question), cancellationToken);
-            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && checkedRange.From is { } from && checkedRange.To is { } to)
+            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.MissedFreeItems) && checkedRange.From is { } missedFrom && checkedRange.To is { } missedTo)
+            {
+                // The text still says that nothing is free although the search returned free items: answer with them.
+                reply = AssistantPrompts.FreeItemsAnswer(checkedRange.FreeItems, [], missedFrom, missedTo, AssistantAnswerVerifier.IsMostlyCyrillic(question));
+            }
+            else if (issues.Any(issue => issue.Kind == AnswerIssueKinds.NotFree) && checkedRange.From is { } from && checkedRange.To is { } to)
             {
                 // The text still offers taken items: replace it with the facts of the search instead of a contradiction.
                 var taken = issues
@@ -183,6 +188,17 @@ public sealed class AssistantService
     }
 
     public AssistantMetricsResponse GetMetrics() => _metrics.Snapshot();
+
+    private async Task<IReadOnlyList<AnswerIssue>> CheckAsync(string question, string reply, DateOnly today, CancellationToken cancellationToken)
+    {
+        var issues = (await _verifier.CheckAsync(question, reply, _tools.ReturnedItems, _tools.RequestedFrom, _tools.RequestedTo, today, _tools.ToolsUsed.Count, cancellationToken)).ToList();
+        if (AssistantAnswerVerifier.NothingFreeIssue(question, reply, _tools.ReturnedItems, _tools.FreeInRequestedRange, _tools.RequestedFrom, _tools.RequestedTo, today) is { } nothingFree)
+        {
+            issues.Add(nothingFree);
+        }
+
+        return issues;
+    }
 
     private sealed record CheckedRange(DateOnly? From, DateOnly? To, IReadOnlyList<AssistantItemReference> FreeItems);
 

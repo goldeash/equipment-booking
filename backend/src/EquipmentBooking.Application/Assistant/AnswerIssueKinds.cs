@@ -12,4 +12,6 @@ public static class AnswerIssueKinds
     public const string PersonalData = "personal_data";
     public const string WrongDates = "wrong_dates";
     public const string NotRechecked = "not_rechecked";
+    public const string MissedFreeItems = "missed_free_items";
+    public const string RangeNotSearched = "range_not_searched";
 }
