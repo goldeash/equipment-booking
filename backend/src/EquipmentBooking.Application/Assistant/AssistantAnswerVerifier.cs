@@ -52,6 +52,14 @@ public sealed partial class AssistantAnswerVerifier
             issues.Add(personal);
         }
 
+        if (StatedLoanLimitPattern().IsMatch(reply.Replace("*", string.Empty, StringComparison.Ordinal)))
+        {
+            var categories = await _db.Categories.AsNoTracking()
+                .Select(category => new { category.Name, category.MaxLoanDays })
+                .ToListAsync(cancellationToken);
+            issues.AddRange(LoanLimitIssues(question, reply, [.. categories.Select(category => (category.Name, category.MaxLoanDays))]));
+        }
+
         var mentions = Mentions(reply);
         if (mentions.Count == 0)
         {
@@ -137,7 +145,7 @@ public sealed partial class AssistantAnswerVerifier
                 var offeredAsFree = bookable && mentions.Any(mention =>
                     mention.InventoryNumber == item.InventoryNumber.ToUpperInvariant()
                     && !NotFreePattern().IsMatch(mention.Line)
-                    && !NamesOtherDates(mention.Line, from, to));
+                    && !NamesOtherDates(NormaliseDates(mention.Line, today), from, to));
                 if (taken.Count > 0 && offeredAsFree)
                 {
                     var first = taken[0];
@@ -270,6 +278,174 @@ public sealed partial class AssistantAnswerVerifier
         return WrappedNumberPattern().Replace(withoutLinks, "(${number})");
     }
 
+    private static readonly Dictionary<string, int> MonthNumbers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["jan"] = 1,
+        ["january"] = 1,
+        ["января"] = 1,
+        ["feb"] = 2,
+        ["february"] = 2,
+        ["февраля"] = 2,
+        ["mar"] = 3,
+        ["march"] = 3,
+        ["марта"] = 3,
+        ["apr"] = 4,
+        ["april"] = 4,
+        ["апреля"] = 4,
+        ["may"] = 5,
+        ["мая"] = 5,
+        ["jun"] = 6,
+        ["june"] = 6,
+        ["июня"] = 6,
+        ["jul"] = 7,
+        ["july"] = 7,
+        ["июля"] = 7,
+        ["aug"] = 8,
+        ["august"] = 8,
+        ["августа"] = 8,
+        ["sep"] = 9,
+        ["sept"] = 9,
+        ["september"] = 9,
+        ["сентября"] = 9,
+        ["oct"] = 10,
+        ["october"] = 10,
+        ["октября"] = 10,
+        ["nov"] = 11,
+        ["november"] = 11,
+        ["ноября"] = 11,
+        ["dec"] = 12,
+        ["december"] = 12,
+        ["декабря"] = 12,
+    };
+
+    /// <summary>
+    /// Writes dates in words as ISO dates, so that every date claim is checked: "12 Jan 2027", "January 12",
+    /// "11-15 Jan", "с 11 по 15 января", "7 декабря" and "2026-12-08 &amp; 09". A date without a year is the next
+    /// such day from today.
+    /// </summary>
+    internal static string NormaliseDates(string line, DateOnly today)
+    {
+        var text = PartialDayPattern().Replace(line, match =>
+            int.TryParse(match.Groups["second"].Value, out var second) && second is >= 1 and <= 31
+                ? $"{match.Groups["month"].Value}-{match.Groups["first"].Value} - {match.Groups["month"].Value}-{second:00}"
+                : match.Value);
+        text = DayRangeMonthPattern().Replace(text, match =>
+            ToDate(match.Groups["first"].Value, match.Groups["month"].Value, match.Groups["year"].Value, today) is { } first
+            && ToDate(match.Groups["second"].Value, match.Groups["month"].Value, match.Groups["year"].Value, today) is { } second
+                ? $"{first:yyyy-MM-dd} - {second:yyyy-MM-dd}"
+                : match.Value);
+        text = MonthDayPattern().Replace(text, match =>
+        {
+            if (ToDate(match.Groups["first"].Value, match.Groups["month"].Value, match.Groups["year"].Value, today) is not { } first)
+            {
+                return match.Value;
+            }
+
+            return match.Groups["second"].Success
+                && ToDate(match.Groups["second"].Value, match.Groups["month"].Value, match.Groups["year"].Value, today) is { } second
+                ? $"{first:yyyy-MM-dd} - {second:yyyy-MM-dd}"
+                : $"{first:yyyy-MM-dd}";
+        });
+        return DayMonthPattern().Replace(text, match =>
+            ToDate(match.Groups["first"].Value, match.Groups["month"].Value, match.Groups["year"].Value, today) is { } day
+                ? $"{day:yyyy-MM-dd}"
+                : match.Value);
+    }
+
+    private static DateOnly? ToDate(string day, string month, string year, DateOnly today)
+    {
+        if (!int.TryParse(day, out var dayNumber) || !MonthNumbers.TryGetValue(month.TrimEnd('.'), out var monthNumber))
+        {
+            return null;
+        }
+
+        if (int.TryParse(year, out var yearNumber))
+        {
+            return dayNumber <= DateTime.DaysInMonth(yearNumber, monthNumber) && dayNumber >= 1 ? new DateOnly(yearNumber, monthNumber, dayNumber) : null;
+        }
+
+        foreach (var candidateYear in new[] { today.Year, today.Year + 1 })
+        {
+            if (dayNumber >= 1 && dayNumber <= DateTime.DaysInMonth(candidateYear, monthNumber)
+                && new DateOnly(candidateYear, monthNumber, dayNumber) is var candidate && candidate >= today)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Every longest loan that the answer states for a category, such as "Projectors allow up to 30 days", must be
+    /// the longest loan of that category. Statements about free days of an item are not loan limits and are skipped.
+    /// </summary>
+    internal static IReadOnlyList<AnswerIssue> LoanLimitIssues(string question, string reply, IReadOnlyList<(string Name, int MaxLoanDays)> categories)
+    {
+        var issues = new List<AnswerIssue>();
+        foreach (var rawLine in reply.Split('\n'))
+        {
+            var line = rawLine.Replace("*", string.Empty, StringComparison.Ordinal);
+            var clauseStart = 0;
+            var stated = new List<(string Name, int Stated, int Max)>();
+            foreach (Match match in StatedLoanLimitPattern().Matches(line))
+            {
+                var boundary = match.Index == 0 ? -1 : line.LastIndexOfAny(['.', ';', '!', '?'], match.Index - 1);
+                var start = Math.Max(clauseStart, boundary + 1);
+                var clause = line[start..(match.Index + match.Length)];
+                clauseStart = match.Index + match.Length;
+                if (FreeWordPattern().IsMatch(clause) || !int.TryParse(match.Groups["days"].Value, out var days))
+                {
+                    continue;
+                }
+
+                foreach (var category in categories)
+                {
+                    var stem = category.Name.EndsWith('s') && category.Name.Length > 3 ? category.Name[..^1] : category.Name;
+                    if (Regex.IsMatch(clause, $@"(?<!\p{{L}}){Regex.Escape(stem)}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+                    {
+                        stated.Add((category.Name, days, category.MaxLoanDays));
+                    }
+                }
+            }
+
+            var wrong = stated.Where(item => item.Stated != item.Max).ToList();
+            if (wrong.Count == 0)
+            {
+                continue;
+            }
+
+            var limits = string.Join(", ", stated.Select(item => item.Name).Distinct().Select(name => $"{name} {stated.First(item => item.Name == name).Max}"));
+            var replacement = IsMostlyCyrillic(question) ? $"Максимальный срок выдачи в днях: {limits}." : $"Longest loan in days: {limits}.";
+            foreach (var item in wrong)
+            {
+                issues.Add(new AnswerIssue(
+                    AnswerIssueKinds.WrongLoanLimit,
+                    string.Empty,
+                    $"The longest loan of {item.Name} is {item.Max} days, not {item.Stated}. State longest loans exactly as list_categories gives them.",
+                    Line: rawLine,
+                    Replacement: replacement));
+            }
+        }
+
+        return issues;
+    }
+
+    /// <summary>Replaces the lines with a wrong longest loan that the correction left unchanged.</summary>
+    public static string ReplaceWrongLoanLimitLines(string reply, IReadOnlyCollection<AnswerIssue> issues)
+    {
+        foreach (var issue in issues.Where(issue => issue.Kind == AnswerIssueKinds.WrongLoanLimit && issue.Line is not null && issue.Replacement is not null).DistinctBy(issue => issue.Line))
+        {
+            var index = reply.IndexOf(issue.Line!, StringComparison.Ordinal);
+            if (index >= 0)
+            {
+                reply = string.Concat(reply.AsSpan(0, index), issue.Replacement, reply.AsSpan(index + issue.Line!.Length));
+            }
+        }
+
+        return reply;
+    }
+
     private static readonly HashSet<string> CalendarWords = new(
         ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "I", "My"],
         StringComparer.OrdinalIgnoreCase);
@@ -286,6 +462,7 @@ public sealed partial class AssistantAnswerVerifier
             return [];
         }
 
+        line = NormaliseDates(line, today);
         var ranges = new List<(DateOnly From, DateOnly To)>();
         var rest = line;
         foreach (Match range in DateRangePattern().Matches(line))
@@ -428,6 +605,26 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"\bno\s+(?:\w+\s+){0,3}(?:is|are)\s+(?:free|available)|\bno\s+(?:free|available)\b|\bnone\b|not\s+(?:be\s+)?(?:free|available)|unavailable|\btaken\b|\bbooked\b|нет\s+(?:\w+\s+){0,2}(?:свободн|доступн)|ни\s+од(?:ин|на|но)|все\s+(?:\w+\s+)?занят|не\s+свобод|недоступ|занят", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NothingFreePattern();
+
+    private const string MonthNames = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря";
+
+    [GeneratedRegex(@"(?<month>\d{4}-\d{2})-(?<first>\d{2})\s*(?:&|and|и)\s*(?<second>\d{1,2})(?![\d-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PartialDayPattern();
+
+    [GeneratedRegex(@"(?<![\d-])(?<first>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|to|till|until|through|and|по|до|и)\s*(?<second>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?<month>" + MonthNames + @")\.?(?!\p{L})(?:,?\s+(?<year>\d{4}))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DayRangeMonthPattern();
+
+    [GeneratedRegex(@"(?<!\p{L})(?<month>" + MonthNames + @")\.?\s+(?<first>\d{1,2})(?:st|nd|rd|th)?(?:\s*(?:-|to|till|until|through)\s*(?<second>\d{1,2})(?:st|nd|rd|th)?)?(?![\d:])(?:,?\s+(?<year>\d{4}))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MonthDayPattern();
+
+    [GeneratedRegex(@"(?<![\d-])(?<first>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?<month>" + MonthNames + @")\.?(?!\p{L})(?:,?\s+(?<year>\d{4}))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DayMonthPattern();
+
+    [GeneratedRegex(@"(?:up\s+to|at\s+most|no\s+more\s+than|maximum(?:\s+loan)?(?:\s+(?:period|duration))?(?:\s+(?:of|is))?|longest\s+loan[^.;!?\n\d]{0,60}?(?:is|of)|allows?(?:\s+(?:a|loans?))?(?:\s+(?:maximum|max))?(?:\s+loan)?(?:\s+(?:of|for))?(?:\s+up\s+to)?|не\s+более|не\s+больше|максимум)\s*(?<days>\d{1,3})\s*(?:-\s*)?(?:days?|дн)|(?<days>\d{1,3})\s*-?\s*days?\s+(?:[\p{L}-]+\s+){0,2}(?:loan\s+)?limit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex StatedLoanLimitPattern();
+
+    [GeneratedRegex(@"\bfree\b|\bavailable\b|свобод|доступ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FreeWordPattern();
 
     [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex EmailPattern();

@@ -134,6 +134,7 @@ public sealed class AssistantService
 
             reply = AssistantAnswerVerifier.CorrectNames(reply, issues);
             reply = await _verifier.ReplaceWrongDateLinesAsync(reply, issues, today, AssistantAnswerVerifier.IsMostlyCyrillic(question), cancellationToken);
+            reply = AssistantAnswerVerifier.ReplaceWrongLoanLimitLines(reply, issues);
             if (issues.Any(issue => issue.Kind == AnswerIssueKinds.MissedFreeItems) && checkedRange.From is { } missedFrom && checkedRange.To is { } missedTo)
             {
                 // The text still says that nothing is free although the search returned free items: answer with them.

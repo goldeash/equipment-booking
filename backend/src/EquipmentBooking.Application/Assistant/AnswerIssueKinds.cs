@@ -14,4 +14,5 @@ public static class AnswerIssueKinds
     public const string NotRechecked = "not_rechecked";
     public const string MissedFreeItems = "missed_free_items";
     public const string RangeNotSearched = "range_not_searched";
+    public const string WrongLoanLimit = "wrong_loan_limit";
 }
