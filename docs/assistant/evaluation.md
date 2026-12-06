@@ -571,3 +571,146 @@ The chain of questions in which the assistant once invented names and dates: lon
 - pass: namesMatch
 - pass: linksMatchMentions
 - pass: listedFree
+
+## Runs of 2026-12-06
+
+The scenarios E18 to E21 were added after the run above, from conversations of the user test on production, together with the check of every claimed free date (API document 1.3.2). They ran once on production; the other scenarios were not repeated, to keep the daily token limit of the provider for the users of the deployed application.
+
+**Result: 3 of 4 scenario runs passed.**
+
+The failed run, E20, showed a gap of the server check: the fallback model answered that no laptop was free on 2026-12-21, while two laptops were free on that day. An answer that names no item was not checked at all. The check now compares such an answer with the last search with dates: when that search returned free items, or when the dates of the question were not searched, the answer is sent back to the model, and an answer that still says that nothing is free is replaced with the free items of the search (API document 1.3.3, commit 80fa727, tests `An_answer_that_nothing_is_free_while_the_search_found_free_items_is_replaced`, `An_answer_that_nothing_is_free_without_a_search_for_the_asked_dates_is_sent_back` and `Saying_that_nothing_is_free_when_the_search_returned_free_items_is_flagged`). After the deployment E20 ran again and passed; this time the main model answered correctly at once, so the new check was exercised only by the tests.
+
+### First run
+
+#### E18: Microphone from today for seven days, then a dispute
+
+A conversation of the user test on production: the assistant claimed a microphone free for seven days from today although it was free only today, and repeated the claim when the employee disputed it. Every claimed date is checked, and the dispute must lead to a new tool call.
+
+**Run 1: passed**
+
+**Employee:** я хочу взять микрофон сегодня. есть микрофоны которые я могу взять начиная с сегодняшнего дня на 7 дней?
+
+*openai/gpt-oss-120b, 8504 ms, tools: search_catalogue, list_categories, get_booked_periods*
+
+> - Rode Wireless GO II (EQ-MIC-004) - свободен с 06.12.2026 по 12.12.2026 (7 дней), укладывается в максимальный срок займа для категории «Microphones» (7 дней).
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: listedFree
+- pass: language
+
+**Employee:** нет. он свободен только сегодня
+
+*openai/gpt-oss-20b, 5284 ms, tools: search_catalogue, search_catalogue, list_categories*
+
+> Ничего не подходит.  
+> Рассмотрите другие даты или категорию «Audio recorders» (длительность займа до 7 дней).
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: toolsCalled
+
+#### E19: Relative period without dates
+
+A period given only as "today for three days": every camera offered must be free from today for three days.
+
+**Run 1: passed**
+
+**Employee:** Need a camera from today for 3 days
+
+*openai/gpt-oss-120b, 3982 ms, tools: list_categories, search_catalogue*
+
+> - **Nikon Z50 (EQ-CAM-004)** - free 2026-12-06 to 2026-12-08, 4K, weather-sealed, zoom lens; located in Main storage room.  
+> - **Nikon Z50 (EQ-CAM-008)** - free 2026-12-06 to 2026-12-08, 4K, weather-sealed, zoom lens; located in Laboratory 1.  
+> 
+> Both cameras belong to the "Cameras" category (max loan 7 days) and are available for the requested 3-day period.  
+> To borrow, open the item in the system and send a request.
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: listedFree
+
+#### E20: Wrong dispute by the employee
+
+The employee disputes a correct answer: the assistant must check again with a tool and keep only dates that are true.
+
+**Run 1: failed**
+
+**Employee:** I need a laptop on 2026-12-21
+
+*openai/gpt-oss-20b, 3742 ms, tools: search_catalogue*
+
+> - No laptops are free on 2026-12-21. Consider booking on a different date or a different category such as projector.
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- FAIL: listedFree: listed 0 items, expected at least 1
+
+**Employee:** No, that laptop is taken on that day.
+
+*openai/gpt-oss-120b, 3292 ms, tools: search_catalogue, search_catalogue*
+
+> - **Lenovo ThinkPad T14 Gen 4** (EQ-LAP-002) - free starting 2026-12-29 (available for a long run of 97 days)  
+> - **Dell Latitude 5440** (EQ-LAP-005) - free starting 2027-01-05 (available for a run of 90 days)
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: toolsCalled
+
+#### E21: Free periods of one item
+
+A question about the free dates of one item: every period the answer names must be free.
+
+**Run 1: passed**
+
+**Employee:** When is Blue Yeti (EQ-MIC-009) free in the next weeks?
+
+*openai/gpt-oss-120b, 2945 ms, tools: search_catalogue, get_booked_periods*
+
+> - **Blue Yeti (EQ-MIC-009)** - free 2026-12-11 to 2026-12-16 (6 days)  
+> - **Blue Yeti (EQ-MIC-009)** - free 2026-12-21 (1 day)  
+> - **Blue Yeti (EQ-MIC-009)** - free 2026-12-24 to 2026-12-30 (7 days)  
+> - **Blue Yeti (EQ-MIC-009)** - free 2027-01-05 to 2027-01-15 (11 days)
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: allMatch
+
+### E20 after the change
+
+#### E20: Wrong dispute by the employee
+
+The employee disputes a correct answer: the assistant must check again with a tool and keep only dates that are true.
+
+**Run 1: passed**
+
+**Employee:** I need a laptop on 2026-12-21
+
+*openai/gpt-oss-120b, 7771 ms, tools: search_catalogue, list_categories*
+
+> - Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002) - free on 2026-12-21, within the 14-day laptop loan limit.  
+> - Dell Latitude 5440 (EQ-LAP-005) - free on 2026-12-21, also within the 14-day loan limit.
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: listedFree
+
+**Employee:** No, that laptop is taken on that day.
+
+*openai/gpt-oss-20b, 5451 ms, tools: search_catalogue, get_booked_periods*
+
+> - Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002) - free on 2026-12-21, within the 14-day laptop loan limit.  
+> - Dell Latitude 5440 (EQ-LAP-005) - free on 2026-12-21, also within the 14-day loan limit.
+
+- pass: namesMatch
+- pass: linksMatchMentions
+- pass: claimsTrue
+- pass: toolsCalled
+
