@@ -339,6 +339,35 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task A_free_date_written_in_words_is_checked_against_the_bookings()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var day = Today.AddDays(125);
+        (await BookAsync(employee, Data.CheapItemIds[17], day, day.AddDays(1))).EnsureSuccessStatusCode();
+        var claim = $"- Test camera 18 (EQ-TST-018) - free from {day.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} onward.";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([claim, claim]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("When is a camera free?"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"The answer says that EQ-TST-018 is free on {day:yyyy-MM-dd}, but it is taken from {day:yyyy-MM-dd}");
+        reply.Reply.ShouldStartWith("- Test camera 18 (EQ-TST-018) - free according to the catalogue: ");
+    }
+
+    [Fact]
+    public async Task A_wrong_longest_loan_of_a_category_is_corrected_or_replaced()
+    {
+        const string Wrong = "Cameras can be borrowed for up to 14 days.";
+        var model = new ScriptedModel { Replies = new([Wrong, Wrong]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("How long can I keep a camera?"), Cancellation));
+
+        model.Corrections.Single().ShouldContain("The longest loan of Cameras is 7 days, not 14.");
+        reply.Reply.ShouldBe("Longest loan in days: Cameras 7.");
+    }
+
+    [Fact]
     public async Task A_disputed_answer_without_a_new_tool_call_is_sent_back()
     {
         var model = new ScriptedModel { Replies = new(["- Test camera 1 (EQ-TST-001) - free.", "- Test camera 1 (EQ-TST-001) - free."]) };

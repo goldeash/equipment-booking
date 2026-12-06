@@ -187,7 +187,68 @@ public sealed class FreeRunAndVerifierTests
         { "- Dell P2423D (EQ-MON-007) - not free from 2026-12-07 to 2026-12-09", "" },
         { "- Dell P2423D (EQ-MON-007) - a good monitor for a second screen", "" },
         { "- Dell P2423D (EQ-MON-007) - free from 2026-12-05 to 2028-12-05", "" },
+        { "- **Apple MacBook Air 13 M2 (EQ-LAP-004)** - free from 12 Jan 2027 onward, lightweight and long-battery-life, ideal for travel.", "2027-01-12..2027-01-12" },
+        { "- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-006) - free 11-15 Jan, within the 14-day loan limit, has HDMI", "2027-01-11..2027-01-15" },
+        { "- **Canon EOS R50 (EQ-CAM-013)** - свободна 7 декабря, 4K, беспроводная связь", "2026-12-07..2026-12-07" },
+        { "- Canon EOS R50 (EQ-CAM-013) - free on 2026-12-08 & 09, 4K video, wireless, zoom lens.", "2026-12-08..2026-12-09" },
+        { "- Nikon Z50 (EQ-CAM-008) - free from January 4 to 6, 2027", "2027-01-04..2027-01-06" },
+        { "- Nikon Z50 (EQ-CAM-008) - свободна с 11 по 15 января", "2027-01-11..2027-01-15" },
+        { "- Nikon Z50 (EQ-CAM-008) - free on 3 December 2027 for 2 days", "2027-12-03..2027-12-04" },
+        { "- Nikon Z50 (EQ-CAM-008) - free on 4 December", "2027-12-04..2027-12-04" },
     };
+
+    [Fact]
+    public void Dates_in_words_become_iso_dates_with_the_next_year_when_the_day_has_passed()
+    {
+        var today = new DateOnly(2026, 12, 5);
+
+        AssistantAnswerVerifier.NormaliseDates("12 - 25 January 2027 or Dec 20th", today).ShouldBe("2027-01-12 - 2027-01-25 or 2026-12-20");
+        AssistantAnswerVerifier.NormaliseDates("from 30 February, May I ask, in 14-day blocks", today).ShouldBe("from 30 February, May I ask, in 14-day blocks");
+    }
+
+    private static readonly (string Name, int MaxLoanDays)[] Categories =
+    [
+        ("Cameras", 7), ("Laptops", 14), ("Monitors", 30), ("Projectors", 5), ("Drones", 3), ("Audio recorders", 7),
+    ];
+
+    [Fact]
+    public void A_wrong_longest_loan_of_a_category_is_flagged_with_the_line_and_the_correct_limits()
+    {
+        const string Line = "If you need a longer loan, consider a different category (e.g., Monitors or Projectors) that allows up to 30 days.";
+        var reply = $"No cameras are available for the entire 7-28 December period.\nThe longest loan for the Cameras category is 7 days.\n{Line}";
+
+        var issues = AssistantAnswerVerifier.LoanLimitIssues("I want to borrow a camera from 7 to 28 December", reply, Categories);
+
+        var issue = issues.ShouldHaveSingleItem();
+        issue.Kind.ShouldBe(AnswerIssueKinds.WrongLoanLimit);
+        issue.Instruction.ShouldBe("The longest loan of Projectors is 5 days, not 30. State longest loans exactly as list_categories gives them.");
+        issue.Line.ShouldBe(Line);
+        issue.Replacement.ShouldBe("Longest loan in days: Monitors 30, Projectors 5.");
+        AssistantAnswerVerifier.ReplaceWrongLoanLimitLines(reply, issues).ShouldEndWith("\nLongest loan in days: Monitors 30, Projectors 5.");
+    }
+
+    [Theory]
+    [InlineData("- Cameras - up to **7 days**\n- Drones - up to **3 days** (specialised)\n- Monitors - up to **30 days**")]
+    [InlineData("The laptop category allows a maximum loan of 14 days, but the period covers 15 days.")]
+    [InlineData("- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-006) - free 11-15 Jan, within the 14-day laptop loan limit.")]
+    [InlineData("This camera is free for up to 3 days from 2026-12-08.")]
+    [InlineData("You can take it for up to 20 days.")]
+    public void Correct_longest_loans_and_free_runs_are_not_flagged(string reply)
+    {
+        AssistantAnswerVerifier.LoanLimitIssues("question", reply, Categories).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Laptops can be borrowed for up to 7 days.", "Laptops", 14)]
+    [InlineData("- Drones - up to **5 days**", "Drones", 3)]
+    [InlineData("Cameras allow up to 14 days, laptops up to 14 days.", "Cameras", 7)]
+    [InlineData("Cameras (камеры): не более 10 дней.", "Cameras", 7)]
+    public void Wrong_longest_loans_are_flagged(string reply, string category, int limit)
+    {
+        var issue = AssistantAnswerVerifier.LoanLimitIssues("question", reply, Categories).ShouldHaveSingleItem();
+
+        issue.Instruction.ShouldStartWith($"The longest loan of {category} is {limit} days");
+    }
 
     [Theory]
     [MemberData(nameof(DateClaims))]
