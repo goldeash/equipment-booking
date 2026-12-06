@@ -6,6 +6,7 @@ import { bookingsApi } from '@/shared/api/endpoints'
 import { formatPeriod } from '@/shared/lib/format'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { QueryState } from '@/shared/ui/QueryState'
+import { BOOKING_LIST_REFRESH_MS } from './liveStatus'
 import { BookingStatusBadge } from '@/shared/ui/StatusBadge'
 import { DecisionText } from './DecisionText'
 
@@ -27,6 +28,8 @@ export default function MyBookingsPage() {
     queryKey: ['my-bookings', params],
     queryFn: () => bookingsApi.mine(params),
     placeholderData: keepPreviousData,
+    refetchInterval: BOOKING_LIST_REFRESH_MS,
+    refetchOnWindowFocus: true,
   })
 
   return (

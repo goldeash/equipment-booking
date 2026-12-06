@@ -25,12 +25,18 @@ import {
   withoutOwnBooking,
 } from './bookedPeriods'
 import { DecisionText } from './DecisionText'
+import { bookingRefreshInterval } from './liveStatus'
 
 /** Details of one booking with change of dates and cancellation (US-08). */
 export default function BookingDetailsPage() {
   const id = Number(useParams().id)
   const queryClient = useQueryClient()
-  const booking = useQuery({ queryKey: ['booking', id], queryFn: () => bookingsApi.get(id) })
+  const booking = useQuery({
+    queryKey: ['booking', id],
+    queryFn: () => bookingsApi.get(id),
+    refetchInterval: (query) => bookingRefreshInterval(query.state.data?.status),
+    refetchOnWindowFocus: true,
+  })
   const [changeOpened, changeModal] = useDisclosure()
 
   const refresh = async (details: BookingDetails) => {

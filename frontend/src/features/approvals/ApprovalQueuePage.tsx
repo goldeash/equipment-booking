@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { approvalsApi } from '@/shared/api/endpoints'
 import { formatDateTime, formatMoney, formatPeriod } from '@/shared/lib/format'
+import { BOOKING_LIST_REFRESH_MS } from '@/features/booking/liveStatus'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { QueryState } from '@/shared/ui/QueryState'
 
@@ -14,6 +15,8 @@ export default function ApprovalQueuePage() {
     queryKey: ['approval-queue', page],
     queryFn: () => approvalsApi.queue({ page, pageSize: 20 }),
     placeholderData: keepPreviousData,
+    refetchInterval: BOOKING_LIST_REFRESH_MS,
+    refetchOnWindowFocus: true,
   })
 
   return (
