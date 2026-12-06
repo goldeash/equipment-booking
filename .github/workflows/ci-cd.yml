@@ -228,9 +228,128 @@ jobs:
           node tools/openapi/generate-reference.mjs
           git diff --exit-code -- docs/api/reference
 
+  server-e2e:
+    name: End-to-end tests against the server
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Loads the demo data into the shared test database after the integration tests, so runs never overlap.
+    concurrency:
+      group: test-database
+      cancel-in-progress: false
+    env:
+      EB_E2E_URL: http://localhost:8080
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/Directory.Packages.props', 'backend/**/*.csproj', 'backend/.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Create a password and a signing key for this run
+        run: |
+          password="E2e-$(openssl rand -hex 16)"
+          signing_key="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          echo "::add-mask::$signing_key"
+          echo "EB_E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "EB_E2E_SIGNING_KEY=$signing_key" >> "$GITHUB_ENV"
+
+      - name: Download the migrations bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: migrations-bundle
+          path: migrations
+
+      - name: Apply the migrations and load the demo data
+        env:
+          ConnectionStrings__Migrations: ${{ secrets.TEST_DB_OWNER_CONNECTION }}
+        run: |
+          chmod +x migrations/efbundle
+          migrations/efbundle
+          EB_DEMO_PASSWORD="$EB_E2E_PASSWORD" dotnet run --project backend/tools/EquipmentBooking.DbSeeder --configuration Release
+
+      - name: Download the built web application
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: backend/src/EquipmentBooking.Api/wwwroot
+
+      - name: Start the API, which serves the web application as in production
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://localhost:8080
+          ConnectionStrings__Default: ${{ secrets.TEST_DB_APP_CONNECTION }}
+          Jobs__SchedulerEnabled: 'false'
+        run: |
+          Jwt__SigningKey="$EB_E2E_SIGNING_KEY" nohup dotnet run --project backend/src/EquipmentBooking.Api --configuration Release --no-launch-profile > api.log 2>&1 &
+          status=""
+          for attempt in $(seq 1 90); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$EB_E2E_URL/health/ready" || true)"
+            [ "$status" = "200" ] && break
+            sleep 2
+          done
+          if [ "$status" != "200" ]; then
+            echo "::error::The API did not become ready (HTTP '$status')."
+            cat api.log
+            exit 1
+          fi
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --no-fund
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install the Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests with two roles against the API and the database
+        working-directory: frontend
+        run: npm run test:e2e:server
+
+      - name: Summarise end-to-end results
+        if: ${{ !cancelled() }}
+        run: node tools/ci/test-summary.mjs junit frontend/e2e-server-results "End-to-end tests against the server"
+
+      - name: Show the API log
+        if: failure()
+        run: cat api.log
+
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-server-report
+          path: |
+            frontend/playwright-server-report
+            frontend/e2e-server-results
+          retention-days: 14
+
   image:
     name: Container image
-    needs: [backend, frontend, api-docs]
+    needs: [backend, frontend, api-docs, server-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
