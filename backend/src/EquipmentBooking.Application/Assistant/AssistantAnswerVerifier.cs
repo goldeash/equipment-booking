@@ -131,6 +131,30 @@ public sealed partial class AssistantAnswerVerifier
                     ItemId: item.Id));
                 break;
             }
+
+            if (issues.Any(issue => issue.Kind == AnswerIssueKinds.WrongDates && issue.InventoryNumber == mention.InventoryNumber))
+            {
+                continue;
+            }
+
+            // "Not free on 2026-12-18" is wrong when the item is free on every day of the range.
+            foreach (var (takenFrom, takenTo) in ClaimedTakenRanges(mention.Line, today))
+            {
+                var periods = await _equipment.GetBookedPeriodsAsync([item.Id], new BookedPeriodsQuery(takenFrom, takenTo), cancellationToken);
+                if (periods[item.Id].Count > 0)
+                {
+                    continue;
+                }
+
+                var claimed = takenFrom == takenTo ? $"on {takenFrom:yyyy-MM-dd}" : $"from {takenFrom:yyyy-MM-dd} to {takenTo:yyyy-MM-dd}";
+                issues.Add(new AnswerIssue(
+                    AnswerIssueKinds.WrongDates,
+                    mention.InventoryNumber,
+                    $"The answer says that {item.InventoryNumber} is not free {claimed}, but it is free on every one of these days. Take its free periods from get_booked_periods or get_item_details and state only those.",
+                    CorrectName: item.Name,
+                    ItemId: item.Id));
+                break;
+            }
         }
 
         if (requestedFrom is { } from && requestedTo is { } to && byNumber.Count > 0)
@@ -199,7 +223,11 @@ public sealed partial class AssistantAnswerVerifier
         DateOnly? requestedTo,
         DateOnly today)
     {
-        if (returnedItems.Count == 0 || Mentions(reply).Count > 0 || !NothingFreePattern().IsMatch(reply))
+        // Only lines that name no item can say that nothing is free; an answer that offers any item as free does not.
+        var mentions = Mentions(reply);
+        var offersAnItem = mentions.Any(mention => !NotFreePattern().IsMatch(mention.Line));
+        var saysNothingFree = reply.Split('\n').Any(line => MentionPattern().Matches(line).Count == 0 && NothingFreePattern().IsMatch(line));
+        if (returnedItems.Count == 0 || offersAnItem || !saysNothingFree)
         {
             return null;
         }
@@ -453,15 +481,24 @@ public sealed partial class AssistantAnswerVerifier
     /// <summary>
     /// Date ranges that a line of the answer claims an item to be free in: two dates form a range, one date with a
     /// number of days a range of that length, one date alone that day, and "today" with a number of days a range
-    /// from today. Lines that call the item taken claim nothing; a number of days that is a loan limit is ignored.
+    /// from today. The line is read clause by clause ("free 2026-12-13 to 2026-12-15; not free on 2026-12-18"), and
+    /// clauses that call the item taken claim nothing free; a number of days that is a loan limit is ignored.
     /// </summary>
-    internal static IReadOnlyList<(DateOnly From, DateOnly To)> ClaimedFreeRanges(string line, DateOnly today)
-    {
-        if (NotFreePattern().IsMatch(line))
-        {
-            return [];
-        }
+    internal static IReadOnlyList<(DateOnly From, DateOnly To)> ClaimedFreeRanges(string line, DateOnly today) =>
+        [.. Clauses(line).Where(clause => !NotFreePattern().IsMatch(clause)).SelectMany(clause => RangesOf(clause, today, countDays: true))];
 
+    /// <summary>Date ranges that the clauses of a line call taken ("not free on 2026-12-18"); such a claim is wrong when the item is free on every day of the range.</summary>
+    /// <remarks>Only the comma separated parts that call the item taken count, so "taken on 7 December, free from 2026-12-08" claims only 7 December.</remarks>
+    internal static IReadOnlyList<(DateOnly From, DateOnly To)> ClaimedTakenRanges(string line, DateOnly today) =>
+        [.. Clauses(line)
+            .SelectMany(clause => clause.Split(','))
+            .Where(part => NotFreePattern().IsMatch(part))
+            .SelectMany(part => RangesOf(part, today, countDays: false))];
+
+    private static IEnumerable<string> Clauses(string line) => ClauseSeparatorPattern().Split(line).Where(clause => clause.Trim().Length > 0);
+
+    private static List<(DateOnly From, DateOnly To)> RangesOf(string line, DateOnly today, bool countDays)
+    {
         line = NormaliseDates(line, today);
         var ranges = new List<(DateOnly From, DateOnly To)>();
         var rest = line;
@@ -482,7 +519,7 @@ public sealed partial class AssistantAnswerVerifier
             .OfType<DateOnly>()
             .ToList();
         int? days = null;
-        if (!LoanLimitPattern().IsMatch(line) && DayCountPattern().Match(line) is { Success: true } count
+        if (countDays && !LoanLimitPattern().IsMatch(line) && DayCountPattern().Match(line) is { Success: true } count
             && int.TryParse(count.Groups["days"].Value, out var parsed) && parsed is > 0 and <= 120)
         {
             days = parsed;
@@ -603,7 +640,7 @@ public sealed partial class AssistantAnswerVerifier
     [GeneratedRegex(@"not\s+(be\s+)?(free|available)|unavailable|\btaken\b|\bbooked\b|occupied|не\s+свобод|занят|недоступ|забронирован", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NotFreePattern();
 
-    [GeneratedRegex(@"\bno\s+(?:\w+\s+){0,3}(?:is|are)\s+(?:free|available)|\bno\s+(?:free|available)\b|\bnone\b|not\s+(?:be\s+)?(?:free|available)|unavailable|\btaken\b|\bbooked\b|нет\s+(?:\w+\s+){0,2}(?:свободн|доступн)|ни\s+од(?:ин|на|но)|все\s+(?:\w+\s+)?занят|не\s+свобод|недоступ|занят", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\bno\s+(?:\w+\s+){0,6}(?:is|are)\s+(?:free|available)|\bno\s+(?:free|available)\b|\bnone\b|not\s+(?:be\s+)?(?:free|available)|unavailable|\btaken\b|\bbooked\b|нет\s+(?:\w+\s+){0,2}(?:свободн|доступн)|ни\s+од(?:ин|на|но)|все\s+(?:\w+\s+)?занят|не\s+свобод|недоступ|занят", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NothingFreePattern();
 
     private const string MonthNames = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря";
@@ -622,6 +659,9 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@"(?:up\s+to|at\s+most|no\s+more\s+than|maximum(?:\s+loan)?(?:\s+(?:period|duration))?(?:\s+(?:of|is))?|longest\s+loan[^.;!?\n\d]{0,60}?(?:is|of)|allows?(?:\s+(?:a|loans?))?(?:\s+(?:maximum|max))?(?:\s+loan)?(?:\s+(?:of|for))?(?:\s+up\s+to)?|не\s+более|не\s+больше|максимум)\s*(?<days>\d{1,3})\s*(?:-\s*)?(?:days?|дн)|(?<days>\d{1,3})\s*-?\s*days?\s+(?:[\p{L}-]+\s+){0,2}(?:loan\s+)?limit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex StatedLoanLimitPattern();
+
+    [GeneratedRegex(@";|\.(?:\s+|$)|,?\s+(?:but|however|whereas|но|однако)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ClauseSeparatorPattern();
 
     [GeneratedRegex(@"\bfree\b|\bavailable\b|свобод|доступ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FreeWordPattern();
