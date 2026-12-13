@@ -6,12 +6,12 @@ The project uses only free and open source packages. Exact versions are pinned i
 
 | Package | Version | Licence |
 |---|---|---|
-| Microsoft.AspNetCore.OpenApi | 10.0.15 | MIT |
-| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.15 | MIT |
-| Microsoft.Extensions.ApiDescription.Server | 10.0.15 | MIT |
-| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.15 | MIT |
-| Microsoft.Extensions.Options | 10.0.15 | MIT |
-| Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Design | 10.0.15 | MIT |
+| Microsoft.AspNetCore.OpenApi | 10.0.16 | MIT |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.16 | MIT |
+| Microsoft.Extensions.ApiDescription.Server | 10.0.16 | MIT |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.16 | MIT |
+| Microsoft.Extensions.Options | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Design | 10.0.16 | MIT |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL License |
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
 | FluentValidation, FluentValidation.DependencyInjectionExtensions | 12.2.0 | Apache-2.0 |
@@ -26,9 +26,9 @@ The project uses only free and open source packages. Exact versions are pinned i
 | NSubstitute | 6.2.0 | BSD-3-Clause |
 | Shouldly | 4.3.0 | BSD-3-Clause |
 | coverlet.MTP | 10.1.0 | MIT |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.16 | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | 10.11.0 | MIT |
-| dotnet-ef (tool) | 10.0.15 | MIT |
+| dotnet-ef (tool) | 10.0.16 | MIT |
 | dotnet-reportgenerator-globaltool (tool) | 5.5.12 | Apache-2.0 |
 
 ## Frontend (npm)
