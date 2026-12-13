@@ -559,13 +559,12 @@ public sealed partial class AssistantAnswerVerifier
             var free = runs.Count == 0
                 ? russian ? "нет свободных дней в ближайшие 120 дней" : "no free day in the next 120 days"
                 : russian ? $"свободен (по данным каталога): {string.Join("; ", runs)}" : $"free according to the catalogue: {string.Join("; ", runs)}";
-            var replacement = $"- {issue.CorrectName} ({issue.InventoryNumber}) - {free}";
             var lines = reply.Split('\n');
             for (var index = 0; index < lines.Length; index++)
             {
                 if (lines[index].Contains(issue.InventoryNumber, StringComparison.OrdinalIgnoreCase))
                 {
-                    lines[index] = replacement;
+                    lines[index] = ReplacementLine(lines[index], $"{issue.CorrectName} ({issue.InventoryNumber})", free);
                 }
             }
 
@@ -573,6 +572,21 @@ public sealed partial class AssistantAnswerVerifier
         }
 
         return reply;
+    }
+
+    /// <summary>A row of a Markdown table stays a row with the same number of cells; any other line becomes a list item.</summary>
+    internal static string ReplacementLine(string original, string item, string free)
+    {
+        var trimmed = original.Trim();
+        if (!trimmed.StartsWith('|') || !trimmed.EndsWith('|'))
+        {
+            return $"- {item} - {free}";
+        }
+
+        var cells = trimmed.Trim('|').Split('|').Length;
+        return cells < 2
+            ? $"| {item} - {free} |"
+            : $"| {item} | {free} |" + string.Concat(Enumerable.Repeat("  |", cells - 2));
     }
 
     /// <summary>True when the employee says that an earlier answer is wrong.</summary>
