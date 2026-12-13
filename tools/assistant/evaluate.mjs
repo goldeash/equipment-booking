@@ -231,8 +231,18 @@ function normaliseDates(line) {
     });
 }
 
+// Lines are read clause by clause, like the server check: "free 2026-12-13 to 2026-12-15; not free on 2026-12-18".
+const clauses = (line) => line.split(/;|\.(?:\s+|$)|,?\s+(?:but|however|whereas|но|однако)\s+/iu).filter((clause) => clause.trim());
+
 function claimedRanges(line) {
-  if (notFreeLine.test(line)) return [];
+  return clauses(line).filter((clause) => !notFreeLine.test(clause)).flatMap((clause) => rangesOf(clause, true));
+}
+
+function claimedTaken(line) {
+  return clauses(line).flatMap((clause) => clause.split(',')).filter((part) => notFreeLine.test(part)).flatMap((part) => rangesOf(part, false));
+}
+
+function rangesOf(line, countDays) {
   line = normaliseDates(line);
   const ranges = [];
   let rest = line;
@@ -241,7 +251,7 @@ function claimedRanges(line) {
     rest = rest.replace(match[0], ' ');
   }
   const dates = [...rest.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map((match) => match[0]);
-  const count = loanLimitLine.test(line) ? null : /(\d{1,3})\s*(?:-\s*)?(?:дней|дня|день|дн\.|days?|day)(?!\p{L})/iu.exec(line);
+  const count = !countDays || loanLimitLine.test(line) ? null : /(\d{1,3})\s*(?:-\s*)?(?:дней|дня|день|дн\.|days?|day)(?!\p{L})/iu.exec(line);
   const days = count && Number(count[1]) > 0 && Number(count[1]) <= 120 ? Number(count[1]) : null;
   if (dates.length === 1 && ranges.length === 0) ranges.push([dates[0], iso(addDays(new Date(`${dates[0]}T00:00:00Z`), (days ?? 1) - 1))]);
   else if (dates.length > 0) for (const day of dates) ranges.push([day, day]);
@@ -298,6 +308,9 @@ async function runCheck(check, reply, body) {
           if (!item) continue;
           for (const [from, to] of claimedRanges(line)) {
             if (!(await isFree(item, from, to))) wrong.push(`${mention.number} is claimed free ${from === to ? `on ${from}` : `from ${from} to ${to}`} but is taken`);
+          }
+          for (const [from, to] of claimedTaken(line)) {
+            if (await isFree(item, from, to)) wrong.push(`${mention.number} is claimed taken ${from === to ? `on ${from}` : `from ${from} to ${to}`} but is free`);
           }
         }
       }
@@ -457,7 +470,7 @@ const descriptions = {
   outcome: 'The assistant answered or refused as expected',
   namesMatch: 'Every item in brackets exists and carries its real name',
   linksMatchMentions: 'Every item named in the answer is linked',
-  claimsTrue: 'Every date the answer claims an item to be free on is free (checked in every answer)',
+  claimsTrue: 'Every date the answer claims an item to be free on is free, and every date it calls taken is taken (checked in every answer)',
   limitsTrue: 'Every longest loan the answer states for a category is the longest loan of that category (checked in every answer)',
   toolsCalled: 'The assistant checked again with a tool when the employee disputed the answer',
   listedFree: 'Every item listed as free is free in the requested range',
