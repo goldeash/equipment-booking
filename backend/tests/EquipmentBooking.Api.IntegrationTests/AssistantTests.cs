@@ -355,6 +355,20 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task An_item_called_taken_on_free_days_is_sent_back()
+    {
+        var day = Today.AddDays(160);
+        var claim = $"- Test camera 20 (EQ-TST-020) - not free on {day:yyyy-MM-dd}.";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([claim, claim]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("Is test camera 20 free then?"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"The answer says that EQ-TST-020 is not free on {day:yyyy-MM-dd}, but it is free on every one of these days.");
+        reply.Reply.ShouldStartWith("- Test camera 20 (EQ-TST-020) - free according to the catalogue: ");
+    }
+
+    [Fact]
     public async Task A_wrong_longest_loan_of_a_category_is_corrected_or_replaced()
     {
         const string Wrong = "Cameras can be borrowed for up to 14 days.";

@@ -195,7 +195,21 @@ public sealed class FreeRunAndVerifierTests
         { "- Nikon Z50 (EQ-CAM-008) - свободна с 11 по 15 января", "2027-01-11..2027-01-15" },
         { "- Nikon Z50 (EQ-CAM-008) - free on 3 December 2027 for 2 days", "2027-12-03..2027-12-04" },
         { "- Nikon Z50 (EQ-CAM-008) - free on 4 December", "2027-12-04..2027-12-04" },
+        { "- **Blue Yeti (EQ-MIC-006)** - free 2026-12-13 to 2026-12-15 and 2026-12-19 to 2026-12-21; not free on Friday 2026-12-18.", "2026-12-13..2026-12-15;2026-12-19..2026-12-21" },
+        { "- Optoma HD29i (EQ-PRO-009) - first free on 2026-12-15, but taken on 2026-12-18", "2026-12-15..2026-12-15" },
     };
+
+    [Theory]
+    [InlineData("- **Blue Yeti (EQ-MIC-006)** - free 2026-12-13 to 2026-12-15 and 2026-12-19 to 2026-12-21; not free on Friday 2026-12-18.", "2026-12-18..2026-12-18")]
+    [InlineData("- Dell P2423D (EQ-MON-007) - not free from 2026-12-07 to 2026-12-09", "2026-12-07..2026-12-09")]
+    [InlineData("- Blue Yeti (EQ-MIC-003) - занят 7 декабря, свободен с 2026-12-08", "2026-12-07..2026-12-07")]
+    [InlineData("- Dell P2423D (EQ-MON-001) - free from 2026-12-07 to 2026-12-09", "")]
+    public void Taken_claims_of_a_line_are_read_clause_by_clause(string line, string expected)
+    {
+        var ranges = AssistantAnswerVerifier.ClaimedTakenRanges(line, new DateOnly(2026, 12, 5));
+
+        string.Join(";", ranges.Select(range => $"{range.From:yyyy-MM-dd}..{range.To:yyyy-MM-dd}")).ShouldBe(expected);
+    }
 
     [Fact]
     public void Dates_in_words_become_iso_dates_with_the_next_year_when_the_day_has_passed()
@@ -331,6 +345,26 @@ public sealed class FreeRunAndVerifierTests
         var day = new DateOnly(2026, 12, 21);
 
         AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "Dell Latitude 5440 (EQ-LAP-005) is free; the others are taken.", Laptops, Laptops, day, day, Start).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Saying_that_nothing_is_free_next_to_items_called_taken_is_flagged()
+    {
+        var day = new DateOnly(2026, 12, 18);
+        var microphone = new AssistantItemReference(9, "EQ-MIC-009", "Blue Yeti", "Microphones");
+        const string Reply = "- **Blue Yeti (EQ-MIC-009)** - free 2026-12-14 to 2026-12-17; not free on Friday 2026-12-18.\n- No microphone in the catalogue is free on Friday 2026-12-18.";
+
+        var issue = AssistantAnswerVerifier.NothingFreeIssue("And a microphone for the same day?", Reply, [microphone], [microphone], day, day, Start);
+
+        issue.ShouldNotBeNull().Kind.ShouldBe(AnswerIssueKinds.MissedFreeItems);
+    }
+
+    [Fact]
+    public void An_answer_that_offers_a_free_item_and_calls_the_others_taken_is_not_flagged()
+    {
+        var day = new DateOnly(2026, 12, 21);
+
+        AssistantAnswerVerifier.NothingFreeIssue("I need a laptop on 2026-12-21", "- Dell Latitude 5440 (EQ-LAP-005) - free on 2026-12-21.\n- The other laptops are taken on that day.", Laptops, Laptops, day, day, Start).ShouldBeNull();
     }
 
     [Fact]
