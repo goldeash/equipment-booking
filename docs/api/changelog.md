@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.7 (2026-12-13)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: when the server replaces a row of a Markdown table that claims wrong free dates, the replacement stays a table row with the same number of cells.
+
 ## 1.3.6 (2026-12-13)
 
 ### Behaviour
