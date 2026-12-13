@@ -126,6 +126,22 @@ public sealed class FreeRunAndVerifierTests
     }
 
     [Theory]
+    [InlineData("- Canon EOS R50 **EQ-CAM-005** - first free 13 Dec, 7-day loan fits.", "- Canon EOS R50 (EQ-CAM-005) - first free 13 Dec, 7-day loan fits.")]
+    [InlineData("Open the item EQ-LAP-006 and send a request.", "Open the item (EQ-LAP-006) and send a request.")]
+    [InlineData("- Dell P2423D (EQ-MON-001) - USB-C, free on 2026-12-14.", "- Dell P2423D (EQ-MON-001) - USB-C, free on 2026-12-14.")]
+    public void Inventory_numbers_without_brackets_are_put_in_brackets(string reply, string expected)
+    {
+        AssistantAnswerVerifier.NormaliseMarkup(reply).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void A_number_named_as_the_item_is_not_a_wrong_name()
+    {
+        AssistantAnswerVerifier.NamesMatch("Open the item", "Lenovo ThinkPad T14 Gen 4").ShouldBeTrue();
+        AssistantAnswerVerifier.NamesMatch("Cinema camera", "Test camera 1").ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Anna can open the item and send a request.", true)]
     [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Send it to anna.petrova@company.example.", true)]
     [InlineData("My colleague Anna Petrova (anna.petrova@company.example) needs a laptop", "Your colleague can open the item and send a request.", false)]

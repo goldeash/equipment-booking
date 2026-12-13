@@ -369,6 +369,22 @@ public sealed class AssistantTests(ApiFactory factory) : IntegrationTest(factory
     }
 
     [Fact]
+    public async Task An_inventory_number_without_brackets_is_checked()
+    {
+        var employee = await Factory.SignInAsync(TestData.Employee);
+        var day = Today.AddDays(135);
+        (await BookAsync(employee, Data.CheapItemIds[17], day.AddDays(2), day.AddDays(3))).EnsureSuccessStatusCode();
+        var claim = $"- Test camera 18 **EQ-TST-018** - first free {day:yyyy-MM-dd}, 7-day loan fits.";
+        var model = new ScriptedModel { SearchBeforeReply = true, Replies = new([claim, claim]) };
+        using var client = await SignInWithModelAsync(model, TestData.Employee);
+
+        var reply = await ReadAsync<AssistantReply>(await client.PostAsJsonAsync("/api/v1/assistant/replies", Ask("A camera for a week"), Cancellation));
+
+        model.Corrections.Single().ShouldContain($"The answer says that EQ-TST-018 is free from {day:yyyy-MM-dd} to {day.AddDays(6):yyyy-MM-dd}, but it is taken from {day.AddDays(2):yyyy-MM-dd}");
+        reply.Reply.ShouldStartWith("- Test camera 18 (EQ-TST-018) - free according to the catalogue: ");
+    }
+
+    [Fact]
     public async Task A_wrong_longest_loan_of_a_category_is_corrected_or_replaced()
     {
         const string Wrong = "Cameras can be borrowed for up to 14 days.";
