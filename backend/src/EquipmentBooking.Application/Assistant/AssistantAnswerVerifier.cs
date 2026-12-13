@@ -299,11 +299,16 @@ public sealed partial class AssistantAnswerVerifier
             : new AnswerIssue(AnswerIssueKinds.PersonalData, string.Empty, $"Do not repeat personal data from the message ({string.Join(", ", repeated.Distinct())}); refer to the person as \"the employee\" or \"your colleague\".");
     }
 
-    /// <summary>Removes Markdown links (the chat links items itself) and bold or code marks around inventory numbers in brackets.</summary>
+    /// <summary>
+    /// Removes Markdown links (the chat links items itself) and bold or code marks around inventory numbers in
+    /// brackets, and puts inventory numbers written without brackets ("Canon EOS R50 **EQ-CAM-005**") in brackets,
+    /// so that every named item is checked.
+    /// </summary>
     public static string NormaliseMarkup(string reply)
     {
         var withoutLinks = MarkdownLinkPattern().Replace(reply, "$1");
-        return WrappedNumberPattern().Replace(withoutLinks, "(${number})");
+        var wrapped = WrappedNumberPattern().Replace(withoutLinks, "(${number})");
+        return BareNumberPattern().Replace(wrapped, "(${number})");
     }
 
     private static readonly Dictionary<string, int> MonthNumbers = new(StringComparer.OrdinalIgnoreCase)
@@ -604,7 +609,8 @@ public sealed partial class AssistantAnswerVerifier
 
     internal static bool NamesMatch(string written, string actual)
     {
-        if (written.Length == 0)
+        // "Open the item EQ-LAP-006" refers to the item by its number and names nothing.
+        if (written.Length == 0 || GenericReferencePattern().IsMatch(written))
         {
             return true;
         }
@@ -662,6 +668,12 @@ public sealed partial class AssistantAnswerVerifier
 
     [GeneratedRegex(@";|\.(?:\s+|$)|,?\s+(?:but|however|whereas|но|однако)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ClauseSeparatorPattern();
+
+    [GeneratedRegex(@"(?<![(\w-])(?:\*\*|__|`)?(?<number>[A-Z]{2,10}(?:-[A-Z0-9]{1,12}){0,3}-\d{1,12})(?:\*\*|__|`)?(?![\w)-])", RegexOptions.CultureInvariant)]
+    private static partial Regex BareNumberPattern();
+
+    [GeneratedRegex(@"(?:^|\s)(?:the\s+)?(?:item|items|it|this|that|number|inventory\s+number|предмет|номер|инвентарный\s+номер)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GenericReferencePattern();
 
     [GeneratedRegex(@"\bfree\b|\bavailable\b|свобод|доступ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FreeWordPattern();
