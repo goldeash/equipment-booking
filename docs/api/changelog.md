@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.6 (2026-12-13)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: inventory numbers that the answer writes without brackets ("Canon EOS R50 **EQ-CAM-005**") are put in brackets before the check, so the names and dates of these items are checked as well. A number that the answer refers to as "the item" is not a wrong name.
+
 ## 1.3.5 (2026-12-13)
 
 ### Behaviour

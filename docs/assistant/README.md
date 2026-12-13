@@ -264,7 +264,7 @@ All tools are read only and use the same queries and access rules as the catalog
 
 ## Answer check
 
-Before the employee sees an answer, the server removes Markdown links (the chat links items itself, and models invent URLs) and bold marks around inventory numbers, then `AssistantAnswerVerifier` checks the draft against the database:
+Before the employee sees an answer, the server removes Markdown links (the chat links items itself, and models invent URLs) and bold marks around inventory numbers, puts inventory numbers written without brackets in brackets ("Canon EOS R50 (EQ-CAM-005)"), then `AssistantAnswerVerifier` checks the draft against the database:
 
 | Check | Problem it catches |
 |---|---|
