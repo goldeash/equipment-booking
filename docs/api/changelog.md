@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.5 (2026-12-13)
+
+### Behaviour
+
+- `POST /api/v1/assistant/replies`: a line of the answer is checked clause by clause, so free dates next to a "not free" statement are checked as well; a date on which the answer calls an item taken must be taken; an answer that names items only as taken and says that nothing is free is compared with the last dated search like an answer that names no item.
+
 ## 1.3.4 (2026-12-06)
 
 ### Behaviour
