@@ -134,6 +134,15 @@ public sealed class FreeRunAndVerifierTests
         AssistantAnswerVerifier.NormaliseMarkup(reply).ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData("| Canon EOS R50 (EQ-CAM-005) | Free from 13 Dec, 4K |", "| Canon EOS R50 (EQ-CAM-005) | free from 2026-12-21 |")]
+    [InlineData("| Canon EOS R50 (EQ-CAM-005) | Free from 13 Dec | Main storage room |", "| Canon EOS R50 (EQ-CAM-005) | free from 2026-12-21 |  |")]
+    [InlineData("- Canon EOS R50 **EQ-CAM-005** - free from 13 Dec", "- Canon EOS R50 (EQ-CAM-005) - free from 2026-12-21")]
+    public void A_replaced_line_keeps_the_layout_of_a_table_row(string original, string expected)
+    {
+        AssistantAnswerVerifier.ReplacementLine(original, "Canon EOS R50 (EQ-CAM-005)", "free from 2026-12-21").ShouldBe(expected);
+    }
+
     [Fact]
     public void A_number_named_as_the_item_is_not_a_wrong_name()
     {
