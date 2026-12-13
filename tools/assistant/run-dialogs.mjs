@@ -5,6 +5,7 @@
 // EB_MAX_TOKENS stops the recording before the next dialog once the dialogs used that many tokens, read from the
 // assistant metrics with the administrator account EB_ADMIN_EMAIL (default admin@company.example, same password),
 // so that the daily token limit of the provider stays available for the users of the application.
+// EB_ONLY records only the dialogs with these numbers, for example EB_ONLY=2,3,4.
 
 import fs from 'node:fs';
 
@@ -17,7 +18,8 @@ if (!scenarioFile || !outputFile || !password) {
   process.exit(2);
 }
 
-const scenarios = JSON.parse(fs.readFileSync(scenarioFile, 'utf8'));
+const only = process.env.EB_ONLY ? new Set(process.env.EB_ONLY.split(',').map((value) => value.trim())) : null;
+const scenarios = JSON.parse(fs.readFileSync(scenarioFile, 'utf8')).filter((scenario) => !only || only.has(scenario.title.split('.')[0]));
 
 async function signIn(account = email) {
   const response = await fetch(`${baseUrl}/api/v1/auth/sessions`, {
