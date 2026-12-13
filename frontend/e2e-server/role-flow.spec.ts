@@ -44,8 +44,14 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).not.toHaveURL(/\/sign-in$/)
+  // The notice opens once the profile has loaded; isVisible would not wait for it. Accounts that have already
+  // acknowledged it, for example on a second run against the same database, never see it.
   const notice = page.getByRole('button', { name: 'I have read the privacy notice' })
-  if (await notice.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  const shown = await notice.waitFor({ state: 'visible', timeout: 15_000 }).then(
+    () => true,
+    () => false,
+  )
+  if (shown) {
     await notice.click()
     await expect(notice).toBeHidden()
   }
