@@ -42,7 +42,7 @@ Example response 200 (`application/json`):
       "id": 881,
       "bookingId": 1245,
       "itemName": "Canon EOS R50",
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "assessedAt": "2026-11-23T09:14:01+00:00",
       "checks": [
         {

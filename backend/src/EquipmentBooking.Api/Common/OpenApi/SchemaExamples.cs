@@ -24,7 +24,7 @@ internal static class SchemaExamples
     private static readonly DateTimeOffset IssuedAt = new(2026, 12, 1, 8, 30, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset DueAt = new(2026, 12, 3, 16, 0, 0, TimeSpan.Zero);
 
-    private static readonly BookingItemInfo Camera = new(46, "EQ-CAM-003", "Canon EOS R50", "Cameras");
+    private static readonly BookingItemInfo Camera = new(46, "EQ-CAM-005", "Canon EOS R50", "Cameras");
 
     private static readonly CurrentUserResponse Employee = new(14, "employee@company.example", "Emma Clarke", "employee", 1, "Engineering", true);
 
@@ -80,10 +80,10 @@ internal static class SchemaExamples
         [typeof(SignInRequest)] = new SignInRequest("employee@company.example", "Your-password-123"),
         [typeof(SessionResponse)] = new SessionResponse("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNCJ9.signature", RequestedAt.AddMinutes(15), Employee),
         [typeof(CurrentUserResponse)] = Employee,
-        [typeof(EquipmentListItem)] = new EquipmentListItem(46, "EQ-CAM-003", "Canon EOS R50", 3, "Cameras", 1, "Main storage room", 799.00m, "good", "available", false, ["4K", "Wireless", "Zoom lens"]),
+        [typeof(EquipmentListItem)] = new EquipmentListItem(46, "EQ-CAM-005", "Canon EOS R50", 3, "Cameras", 1, "Main storage room", 799.00m, "good", "available", false, ["4K", "Wireless", "Zoom lens"]),
         [typeof(EquipmentDetails)] = new EquipmentDetails(
             46,
-            "EQ-CAM-003",
+            "EQ-CAM-005",
             "Canon EOS R50",
             "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
             new CategorySummary(3, "Cameras", 7, "Recording interviews, events and product photos for work.", false),
@@ -131,7 +131,7 @@ internal static class SchemaExamples
             881,
             1245,
             "Canon EOS R50",
-            "EQ-CAM-003",
+            "EQ-CAM-005",
             RequestedAt.AddSeconds(1),
             [
                 new AssessmentCheckInfo("category_auto_approval", "Automatic approval is switched on for the category", true, null, null),
@@ -159,15 +159,15 @@ internal static class SchemaExamples
         [typeof(AssistantRequest)] = new AssistantRequest([new AssistantMessage("user", "I need a camera for a customer interview from 1 to 3 December")]),
         [typeof(AssistantMessage)] = new AssistantMessage("user", "I need a camera for a customer interview from 1 to 3 December"),
         [typeof(AssistantReply)] = new AssistantReply(
-            "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+            "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-005): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
             "answered",
-            [new AssistantItemReference(46, "EQ-CAM-003", "Canon EOS R50", "Cameras")],
+            [new AssistantItemReference(46, "EQ-CAM-005", "Canon EOS R50", "Cameras")],
             ["search_catalogue", "get_item_details"],
             "openai/gpt-oss-120b",
             false,
             StartDate,
             EndDate),
-        [typeof(AssistantItemReference)] = new AssistantItemReference(46, "EQ-CAM-003", "Canon EOS R50", "Cameras"),
+        [typeof(AssistantItemReference)] = new AssistantItemReference(46, "EQ-CAM-005", "Canon EOS R50", "Cameras"),
         [typeof(AssistantMetricsResponse)] = new AssistantMetricsResponse(
             RequestedAt,
             42,

@@ -50,7 +50,7 @@ Example response 200 (`application/json`):
   "items": [
     {
       "id": 46,
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "name": "Canon EOS R50",
       "categoryId": 3,
       "categoryName": "Cameras",
@@ -196,7 +196,7 @@ Example response 201 (`application/json`):
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "description": "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
   "category": {
@@ -369,7 +369,7 @@ Example response 200 (`application/json`):
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "description": "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
   "category": {
@@ -530,7 +530,7 @@ Example response 200 (`application/json`):
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "description": "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
   "category": {

@@ -2,6 +2,12 @@
 
 All notable changes of the Equipment Booking API. Versions follow [versioning](guides/versioning.md): the major version is part of the URL, the document version is `info.version` of the specification.
 
+## 1.3.8 (2026-12-16)
+
+### Documentation
+
+- The examples of items use the inventory number that the item has in the demo data (Canon EOS R50, `EQ-CAM-005`).
+
 ## 1.3.7 (2026-12-13)
 
 ### Behaviour

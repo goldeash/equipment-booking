@@ -29,7 +29,7 @@ Example:
   "bookingId": 1245,
   "item": {
     "id": 46,
-    "inventoryNumber": "EQ-CAM-003",
+    "inventoryNumber": "EQ-CAM-005",
     "name": "Canon EOS R50",
     "categoryName": "Cameras"
   },
@@ -121,7 +121,7 @@ Example:
   "id": 881,
   "bookingId": 1245,
   "itemName": "Canon EOS R50",
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "assessedAt": "2026-11-23T09:14:01+00:00",
   "checks": [
     {
@@ -184,7 +184,7 @@ Example:
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "categoryName": "Cameras"
 }
@@ -278,12 +278,12 @@ Example:
 
 ```json
 {
-  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-005): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
   "outcome": "answered",
   "items": [
     {
       "id": 46,
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "name": "Canon EOS R50",
       "categoryName": "Cameras"
     }
@@ -369,7 +369,7 @@ Example:
   "id": 1245,
   "item": {
     "id": 46,
-    "inventoryNumber": "EQ-CAM-003",
+    "inventoryNumber": "EQ-CAM-005",
     "name": "Canon EOS R50",
     "categoryName": "Cameras"
   },
@@ -413,7 +413,7 @@ Example:
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "categoryName": "Cameras"
 }
@@ -440,7 +440,7 @@ Example:
   "id": 1245,
   "item": {
     "id": 46,
-    "inventoryNumber": "EQ-CAM-003",
+    "inventoryNumber": "EQ-CAM-005",
     "name": "Canon EOS R50",
     "categoryName": "Cameras"
   },
@@ -746,7 +746,7 @@ Example:
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "description": "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
   "category": {
@@ -828,7 +828,7 @@ Example:
 ```json
 {
   "id": 46,
-  "inventoryNumber": "EQ-CAM-003",
+  "inventoryNumber": "EQ-CAM-005",
   "name": "Canon EOS R50",
   "categoryId": 3,
   "categoryName": "Cameras",
@@ -892,7 +892,7 @@ Example:
   "bookingId": 1245,
   "item": {
     "id": 46,
-    "inventoryNumber": "EQ-CAM-003",
+    "inventoryNumber": "EQ-CAM-005",
     "name": "Canon EOS R50",
     "categoryName": "Cameras"
   },
@@ -1002,7 +1002,7 @@ Example:
       "bookingId": 1245,
       "item": {
         "id": 46,
-        "inventoryNumber": "EQ-CAM-003",
+        "inventoryNumber": "EQ-CAM-005",
         "name": "Canon EOS R50",
         "categoryName": "Cameras"
       },
@@ -1050,7 +1050,7 @@ Example:
       "id": 881,
       "bookingId": 1245,
       "itemName": "Canon EOS R50",
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "assessedAt": "2026-11-23T09:14:01+00:00",
       "checks": [
         {
@@ -1124,7 +1124,7 @@ Example:
       "id": 1245,
       "item": {
         "id": 46,
-        "inventoryNumber": "EQ-CAM-003",
+        "inventoryNumber": "EQ-CAM-005",
         "name": "Canon EOS R50",
         "categoryName": "Cameras"
       },
@@ -1167,7 +1167,7 @@ Example:
   "items": [
     {
       "id": 46,
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "name": "Canon EOS R50",
       "categoryId": 3,
       "categoryName": "Cameras",
@@ -1212,7 +1212,7 @@ Example:
       "bookingId": 1245,
       "item": {
         "id": 46,
-        "inventoryNumber": "EQ-CAM-003",
+        "inventoryNumber": "EQ-CAM-005",
         "name": "Canon EOS R50",
         "categoryName": "Cameras"
       },

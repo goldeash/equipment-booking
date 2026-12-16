@@ -3,7 +3,7 @@
   "info": {
     "title": "Equipment Booking API",
     "description": "REST API of the equipment reservation and inventory management system. Employees search the catalogue and request items for date ranges, department managers decide routed requests, administrators issue and receive items and manage the catalogue. All requests and responses use JSON; errors follow RFC 9457 problem details with a stable \"code\" field. Guides, a tutorial and the error taxonomy are in docs/api of the repository.",
-    "version": "1.3.7"
+    "version": "1.3.8"
   },
   "servers": [
     {
@@ -1266,7 +1266,7 @@
                       "id": 1245,
                       "item": {
                         "id": 46,
-                        "inventoryNumber": "EQ-CAM-003",
+                        "inventoryNumber": "EQ-CAM-005",
                         "name": "Canon EOS R50",
                         "categoryName": "Cameras"
                       },
@@ -2147,7 +2147,7 @@
                       "id": 1245,
                       "item": {
                         "id": 46,
-                        "inventoryNumber": "EQ-CAM-003",
+                        "inventoryNumber": "EQ-CAM-005",
                         "name": "Canon EOS R50",
                         "categoryName": "Cameras"
                       },
@@ -2443,7 +2443,7 @@
                       "id": 1245,
                       "item": {
                         "id": 46,
-                        "inventoryNumber": "EQ-CAM-003",
+                        "inventoryNumber": "EQ-CAM-005",
                         "name": "Canon EOS R50",
                         "categoryName": "Cameras"
                       },
@@ -3015,7 +3015,7 @@
                       "id": 1245,
                       "item": {
                         "id": 46,
-                        "inventoryNumber": "EQ-CAM-003",
+                        "inventoryNumber": "EQ-CAM-005",
                         "name": "Canon EOS R50",
                         "categoryName": "Cameras"
                       },
@@ -3375,7 +3375,7 @@
                       "id": 1245,
                       "item": {
                         "id": 46,
-                        "inventoryNumber": "EQ-CAM-003",
+                        "inventoryNumber": "EQ-CAM-005",
                         "name": "Canon EOS R50",
                         "categoryName": "Cameras"
                       },
@@ -10718,7 +10718,7 @@
             "bookingId": 1245,
             "item": {
               "id": 46,
-              "inventoryNumber": "EQ-CAM-003",
+              "inventoryNumber": "EQ-CAM-005",
               "name": "Canon EOS R50",
               "categoryName": "Cameras"
             },
@@ -10928,7 +10928,7 @@
             "id": 881,
             "bookingId": 1245,
             "itemName": "Canon EOS R50",
-            "inventoryNumber": "EQ-CAM-003",
+            "inventoryNumber": "EQ-CAM-005",
             "assessedAt": "2026-11-23T09:14:01+00:00",
             "checks": [
               {
@@ -11071,7 +11071,7 @@
         "examples": [
           {
             "id": 46,
-            "inventoryNumber": "EQ-CAM-003",
+            "inventoryNumber": "EQ-CAM-005",
             "name": "Canon EOS R50",
             "categoryName": "Cameras"
           }
@@ -11260,12 +11260,12 @@
       "AssistantReply": {
         "examples": [
           {
-            "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+            "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-005): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
             "outcome": "answered",
             "items": [
               {
                 "id": 46,
-                "inventoryNumber": "EQ-CAM-003",
+                "inventoryNumber": "EQ-CAM-005",
                 "name": "Canon EOS R50",
                 "categoryName": "Cameras"
               }
@@ -11309,7 +11309,7 @@
               [
                 {
                   "id": 46,
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "name": "Canon EOS R50",
                   "categoryName": "Cameras"
                 }
@@ -11438,7 +11438,7 @@
             "id": 1245,
             "item": {
               "id": 46,
-              "inventoryNumber": "EQ-CAM-003",
+              "inventoryNumber": "EQ-CAM-005",
               "name": "Canon EOS R50",
               "categoryName": "Cameras"
             },
@@ -11599,7 +11599,7 @@
         "examples": [
           {
             "id": 46,
-            "inventoryNumber": "EQ-CAM-003",
+            "inventoryNumber": "EQ-CAM-005",
             "name": "Canon EOS R50",
             "categoryName": "Cameras"
           }
@@ -11638,7 +11638,7 @@
             "id": 1245,
             "item": {
               "id": 46,
-              "inventoryNumber": "EQ-CAM-003",
+              "inventoryNumber": "EQ-CAM-005",
               "name": "Canon EOS R50",
               "categoryName": "Cameras"
             },
@@ -12217,7 +12217,7 @@
         "examples": [
           {
             "id": 46,
-            "inventoryNumber": "EQ-CAM-003",
+            "inventoryNumber": "EQ-CAM-005",
             "name": "Canon EOS R50",
             "description": "Canon EOS R50 from the cameras pool. 4K, Zoom lens, Wireless.",
             "category": {
@@ -12402,7 +12402,7 @@
         "examples": [
           {
             "id": 46,
-            "inventoryNumber": "EQ-CAM-003",
+            "inventoryNumber": "EQ-CAM-005",
             "name": "Canon EOS R50",
             "categoryId": 3,
             "categoryName": "Cameras",
@@ -12572,7 +12572,7 @@
             "bookingId": 1245,
             "item": {
               "id": 46,
-              "inventoryNumber": "EQ-CAM-003",
+              "inventoryNumber": "EQ-CAM-005",
               "name": "Canon EOS R50",
               "categoryName": "Cameras"
             },
@@ -12829,7 +12829,7 @@
                 "bookingId": 1245,
                 "item": {
                   "id": 46,
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "name": "Canon EOS R50",
                   "categoryName": "Cameras"
                 },
@@ -12870,7 +12870,7 @@
                   "bookingId": 1245,
                   "item": {
                     "id": 46,
-                    "inventoryNumber": "EQ-CAM-003",
+                    "inventoryNumber": "EQ-CAM-005",
                     "name": "Canon EOS R50",
                     "categoryName": "Cameras"
                   },
@@ -12928,7 +12928,7 @@
                 "id": 881,
                 "bookingId": 1245,
                 "itemName": "Canon EOS R50",
-                "inventoryNumber": "EQ-CAM-003",
+                "inventoryNumber": "EQ-CAM-005",
                 "assessedAt": "2026-11-23T09:14:01+00:00",
                 "checks": [
                   {
@@ -12995,7 +12995,7 @@
                   "id": 881,
                   "bookingId": 1245,
                   "itemName": "Canon EOS R50",
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "assessedAt": "2026-11-23T09:14:01+00:00",
                   "checks": [
                     {
@@ -13079,7 +13079,7 @@
                 "id": 1245,
                 "item": {
                   "id": 46,
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "name": "Canon EOS R50",
                   "categoryName": "Cameras"
                 },
@@ -13117,7 +13117,7 @@
                   "id": 1245,
                   "item": {
                     "id": 46,
-                    "inventoryNumber": "EQ-CAM-003",
+                    "inventoryNumber": "EQ-CAM-005",
                     "name": "Canon EOS R50",
                     "categoryName": "Cameras"
                   },
@@ -13170,7 +13170,7 @@
             "items": [
               {
                 "id": 46,
-                "inventoryNumber": "EQ-CAM-003",
+                "inventoryNumber": "EQ-CAM-005",
                 "name": "Canon EOS R50",
                 "categoryId": 3,
                 "categoryName": "Cameras",
@@ -13206,7 +13206,7 @@
               [
                 {
                   "id": 46,
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "name": "Canon EOS R50",
                   "categoryId": 3,
                   "categoryName": "Cameras",
@@ -13261,7 +13261,7 @@
                 "bookingId": 1245,
                 "item": {
                   "id": 46,
-                  "inventoryNumber": "EQ-CAM-003",
+                  "inventoryNumber": "EQ-CAM-005",
                   "name": "Canon EOS R50",
                   "categoryName": "Cameras"
                 },
@@ -13294,7 +13294,7 @@
                   "bookingId": 1245,
                   "item": {
                     "id": 46,
-                    "inventoryNumber": "EQ-CAM-003",
+                    "inventoryNumber": "EQ-CAM-005",
                     "name": "Canon EOS R50",
                     "categoryName": "Cameras"
                   },

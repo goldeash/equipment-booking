@@ -45,12 +45,12 @@ Example response 200 (`application/json`):
 
 ```json
 {
-  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
+  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-005): 4K video and a wireless microphone input, good for interviews.\n\nOpen the item to send a request; cameras can be borrowed for up to 7 days.",
   "outcome": "answered",
   "items": [
     {
       "id": 46,
-      "inventoryNumber": "EQ-CAM-003",
+      "inventoryNumber": "EQ-CAM-005",
       "name": "Canon EOS R50",
       "categoryName": "Cameras"
     }
