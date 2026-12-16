@@ -30,7 +30,7 @@ Bachelor diploma project, European Humanities University, by Denis Ivanets.
 | Database | PostgreSQL 18 (Neon), migrations, reference tables, exclusion constraint, triggers enforcing the business rules, views, database roles with least privilege |
 | Frontend | React 19, TypeScript, Vite, Mantine, TanStack Query, Zustand, react-hook-form, zod |
 | API documentation | OpenAPI 3.1 generated at build and validated with Redocly CLI (`docs/api/schemas/openapi.json`), interactive reference at `/docs`, guides, tutorial and Markdown reference in [docs/api](docs/api/README.md) |
-| Tests | xUnit v3, NSubstitute, Shouldly, coverlet; Vitest, Testing Library, MSW |
+| Tests | xUnit v3, NSubstitute, Shouldly, coverlet; Vitest, Testing Library, MSW; Playwright |
 | CI/CD and hosting | GitHub Actions, multi-stage Docker image in GitHub Container Registry, Render web service; see [docs/cicd](docs/cicd/README.md) |
 
 ## Repository structure
@@ -43,8 +43,8 @@ backend/                 ASP.NET Core solution (EquipmentBooking.slnx)
   tools/                 Demo data generator (not deployed)
 frontend/                React single page application
 database/                DDL script generated from the migrations, login roles script, data dictionary query
-docs/                    Documentation: API, database, frontend, personal data
-tools/                   Generator of the Markdown API reference, CI helper scripts
+docs/                    Documentation: backend, API, database, frontend, AI assistant, CI/CD, personal data
+tools/                   Generator of the Markdown API reference, evaluation and dialog scripts of the assistant, CI helper scripts
 Dockerfile               Production image: the API serves the built frontend
 render.yaml              Render Blueprint of the production service
 ```
@@ -54,7 +54,7 @@ render.yaml              Render Blueprint of the production service
 | Criterion | Implementation | Documentation and evidence |
 |---|---|---|
 | Database | Migrations and SQL rules in `backend/src/EquipmentBooking.Infrastructure/Persistence`, DDL script and login roles in `database/` | [docs/database](docs/database/README.md): data dictionary, logical schema, integrity and transactions, roles, versioning, test data |
-| Back-end | `backend/`: ASP.NET Core API in layers Domain, Application, Infrastructure, Api; tests in `backend/tests` | Coverage of the business logic in every CI run (minimum 70%), deployed API at https://equipment-booking-56wo.onrender.com |
+| Back-end | `backend/`: ASP.NET Core API in layers Domain, Application, Infrastructure, Api; tests in `backend/tests` | [docs/backend](docs/backend/README.md): layers, business rules, tests; coverage of the business logic in every CI run (minimum 70%), deployed API at https://equipment-booking-56wo.onrender.com |
 | API documentation | OpenAPI 3.1 generated from the code: `docs/api/schemas/openapi.json` | [docs/api](docs/api/README.md): getting started, tutorial, guides, reference; interactive reference at https://equipment-booking-56wo.onrender.com/docs |
 | Front-end | `frontend/`: React single page application; unit and integration tests next to the code, end-to-end tests in `frontend/e2e` (mocked API) and `frontend/e2e-server` (real API and database) | [docs/frontend](docs/frontend/README.md): architecture, routes, user flows, technology choices, tests |
 | AI assistant | `backend/src/EquipmentBooking.Application/Assistant` (assistant, tools, prompts), `backend/src/EquipmentBooking.Infrastructure/Ai` (Groq models, fallback, purpose check), `frontend/src/features/assistant` | [docs/assistant](docs/assistant/README.md): description, architecture, model choice, prompts, API, limitations, user guide, [example dialogs](docs/assistant/dialogs.md), [purpose check examples](docs/assistant/purpose-checks.md), [evaluation](docs/assistant/evaluation.md) |
@@ -148,6 +148,12 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+The end-to-end test against the real API needs a running API that serves the built frontend and a database with the demo data; CI runs it on the test database:
+
+```bash
+EB_E2E_URL=http://localhost:8080 EB_E2E_PASSWORD=<password of the demo accounts> npm run test:e2e:server
+```
+
 ## Deployment
 
 Every push to `main` runs the [CI/CD workflow](.github/workflows/ci-cd.yml): formatting and lint checks, build, unit and integration tests with a coverage gate, vulnerability checks and documentation checks. When they pass, the workflow builds the container image, publishes it to GitHub Container Registry, applies the database migrations and deploys the image to Render, then waits until the new version reports itself healthy. The production image serves the API and the built frontend from one origin. Pipeline, environments, secrets and rollback are described in [docs/cicd](docs/cicd/README.md).
@@ -156,6 +162,7 @@ Every push to `main` runs the [CI/CD workflow](.github/workflows/ci-cd.yml): for
 
 | Topic | Location |
 |---|---|
+| Backend: layers, business rules, configuration, tests | [docs/backend](docs/backend/README.md) |
 | Database: data dictionary, schema, integrity, roles, versioning, test data | [docs/database](docs/database/README.md) |
 | Frontend architecture, flows and tests | [docs/frontend](docs/frontend/README.md) |
 | API documentation: getting started, tutorial, guides, reference, specification | [docs/api](docs/api/README.md) |

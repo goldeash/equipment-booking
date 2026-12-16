@@ -8,10 +8,11 @@ The project uses only free and open source packages. Exact versions are pinned i
 |---|---|---|
 | Microsoft.AspNetCore.OpenApi | 10.0.16 | MIT |
 | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.16 | MIT |
+| Microsoft.Bcl.Cryptography (pinned dependency of the JWT libraries) | 10.0.16 | MIT |
 | Microsoft.Extensions.ApiDescription.Server | 10.0.16 | MIT |
 | Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.16 | MIT |
 | Microsoft.Extensions.Options | 10.0.16 | MIT |
-| Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Design | 10.0.16 | MIT |
+| Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Design, Microsoft.EntityFrameworkCore.Relational | 10.0.16 | MIT |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL License |
 | EFCore.NamingConventions | 10.0.1 | Apache-2.0 |
 | FluentValidation, FluentValidation.DependencyInjectionExtensions | 12.2.0 | Apache-2.0 |
