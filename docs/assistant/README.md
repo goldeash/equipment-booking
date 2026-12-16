@@ -12,7 +12,7 @@ The Equipment Booking system uses language models for two tasks of the business 
 | API | `POST /api/v1/assistant/replies`, `GET /api/v1/assistant/metrics`; purpose check inside `POST /api/v1/bookings` |
 | Provider | Groq, OpenAI compatible API, free tier |
 | Example dialogs | [dialogs.md](dialogs.md): 16 real conversations recorded from the running system, including invalid requests; [purpose-checks.md](purpose-checks.md): 17 real purpose checks |
-| Evaluation | [evaluation.md](evaluation.md): 17 scenarios run against the production API, every answer checked automatically against the catalogue; 16 of 17 passed, the one failure was fixed and its scenario passed again |
+| Evaluation | [evaluation.md](evaluation.md): 21 scenarios run against the production API, every answer checked automatically against the catalogue; 16 of the first 17 passed on 5 December and 3 of the 4 added scenarios on 6 December, every failure was fixed and its scenario passed again |
 
 ## Criteria checklist
 
@@ -30,7 +30,7 @@ The Equipment Booking system uses language models for two tasks of the business 
 | Logging of requests and responses | `AssistantService` and gateway logs: model, fallback, time, lengths, tools, tokens (no message text) | Structured logs of the API |
 | API key in the environment, injection protection, rate limiting | `LanguageModels__ApiKey`, three injection layers, policy `assistant` 10 per minute and user | [Security and data protection](#security-and-data-protection); dialogs 13 and 14 |
 | 10 or more example dialogs including incorrect requests | [dialogs.md](dialogs.md), [purpose-checks.md](purpose-checks.md) | 16 dialogs, 6 of them with incorrect or hostile input; 17 purpose checks, 12 of them with unsuitable or hostile purposes |
-| Response under 10 s, 10 concurrent users, Cyrillic, history in the session | Asynchronous calls, 0.4 to 3.6 s for model answers in the dialogs; history sent with every message | Dialogs 2 and 7 |
+| Response under 10 s, 10 concurrent users, Cyrillic, history in the session | Asynchronous calls; in the dialogs 12 of 14 model answers took 0.5 to 7.5 s, two answers of a fallback model took 12.2 and 12.6 s; history sent with every message | Dialogs 2 and 7 |
 | Maximum: several models, fallback, cost based choice | Chat model with two fallbacks, smaller model for the purpose check, guard model | [Model choice](#model-choice) |
 | Maximum: tool use with 3 or more tools | 4 tools in `AssistantTools` with every filter of the catalogue; free days computed by the server | `toolsUsed` in every reply; dialogs 1 to 11; [evaluation.md](evaluation.md) |
 | Maximum: preprocessing (language, toxicity, injection) and postprocessing (Markdown, structured output) | Injection filter and guard model; check of every answer against the database (names, free dates, language, invented rules) with one correction round; Markdown lists; JSON answer of the purpose check; item links with dates | Dialogs 7, 11, 13, 14; `LlmPurposeAssessor` |
@@ -126,7 +126,7 @@ sequenceDiagram
 
 | Task | Model | Reason |
 |---|---|---|
-| Conversation with tools | `openai/gpt-oss-120b` | Reliable tool calling and date reasoning in the tests, about 1 to 5 s per answer on Groq, free tier |
+| Conversation with tools | `openai/gpt-oss-120b` | Reliable tool calling and date reasoning in the tests, about 1 to 8 s per answer on Groq, free tier |
 | Fallback of the conversation | `openai/gpt-oss-20b`, then `qwen/qwen3.8-27b` | Different models with separate rate limits at the provider; the chain answers when the primary model is rate limited or down |
 | Purpose check | `openai/gpt-oss-20b` (fallback `gpt-oss-120b`) | A short classification with a JSON answer does not need the large model: faster and cheaper in tokens |
 | Prompt injection guard | `meta-llama/llama-prompt-guard-2-86m` | A small classifier trained for injection and jailbreak detection; answers in about 0.2 s with a probability |
@@ -303,9 +303,9 @@ Response `200 OK`:
 
 ```json
 {
-  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-003): 4K video and a wireless microphone input, good for interviews.",
+  "reply": "These cameras are free from 1 to 3 December:\n\n- **Canon EOS R50** (EQ-CAM-005): 4K video and a wireless microphone input, good for interviews.",
   "outcome": "answered",
-  "items": [{ "id": 46, "inventoryNumber": "EQ-CAM-003", "name": "Canon EOS R50", "categoryName": "Cameras" }],
+  "items": [{ "id": 46, "inventoryNumber": "EQ-CAM-005", "name": "Canon EOS R50", "categoryName": "Cameras" }],
   "toolsUsed": ["search_catalogue", "get_item_details"],
   "model": "openai/gpt-oss-120b",
   "usedFallback": false,
@@ -357,7 +357,7 @@ An injection attempt is not an error: the response is `200` with `outcome: "refu
 - It cannot see the bookings of other employees by name and does not process personal data.
 - It can make mistakes in wording; facts about items come from the tools, but the answer text is generated.
 - On the free tier of the provider each model has a limit of 8000 tokens per minute and 200000 tokens per day, and one answer with tools uses several thousand tokens, so the assistant serves roughly 50 answers per model and day; a full evaluation run uses a large part of that budget.
-- The server check covers facts it can verify (names, inventory numbers, free dates of a searched range, language, personal data, one known invented rule); a wrong conclusion that names correct items, such as calling the cheapest item the most expensive, is not detected by the server and is measured by the evaluation instead.
+- The server check covers facts it can verify (names and inventory numbers, also written without brackets; every date an answer calls free or taken, also written in words; statements that nothing is free; longest loans of categories; language; personal data; one known invented rule); a wrong conclusion that names correct items, such as calling the cheapest item the most expensive, is not detected by the server and is measured by the evaluation instead.
 - Many messages in a short time can exhaust the limits of all three models; the assistant then answers `503 assistant.unavailable` until capacity returns.
 - Metrics are kept in memory and start again when the API restarts.
 - Answers are not streamed; the chat shows a progress indicator until the full answer arrives.
