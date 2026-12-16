@@ -18,7 +18,7 @@ export const employee = {
 
 const camera = {
   id: 46,
-  inventoryNumber: 'EQ-CAM-003',
+  inventoryNumber: 'EQ-CAM-005',
   name: 'Canon EOS R50',
   categoryId: 3,
   categoryName: 'Cameras',
@@ -171,7 +171,7 @@ function session() {
 function bookingDetails(body: ApiLog['createdBookings'][number]) {
   return {
     id: 1245,
-    item: { id: 46, inventoryNumber: 'EQ-CAM-003', name: 'Canon EOS R50', categoryName: 'Cameras' },
+    item: { id: 46, inventoryNumber: 'EQ-CAM-005', name: 'Canon EOS R50', categoryName: 'Cameras' },
     requesterId: employee.id,
     requesterName: employee.fullName,
     startDate: body.startDate,

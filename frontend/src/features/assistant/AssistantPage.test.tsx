@@ -22,10 +22,10 @@ afterEach(() => {
 afterAll(() => server.close())
 
 const answeredReply = {
-  reply: 'These cameras are free:\n\n- **Canon EOS R50** (EQ-CAM-003): good for interviews.',
+  reply: 'These cameras are free:\n\n- **Canon EOS R50** (EQ-CAM-005): good for interviews.',
   outcome: 'answered',
   items: [
-    { id: 46, inventoryNumber: 'EQ-CAM-003', name: 'Canon EOS R50', categoryName: 'Cameras' },
+    { id: 46, inventoryNumber: 'EQ-CAM-005', name: 'Canon EOS R50', categoryName: 'Cameras' },
   ],
   toolsUsed: ['search_catalogue'],
   model: 'openai/gpt-oss-120b',
@@ -53,7 +53,7 @@ describe('AssistantPage', () => {
 
     expect(await screen.findByText('These cameras are free:')).toBeInTheDocument()
     expect(screen.getByText('Canon EOS R50', { selector: 'strong' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Canon EOS R50 (EQ-CAM-003)' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Canon EOS R50 (EQ-CAM-005)' })).toHaveAttribute(
       'href',
       '/equipment/46?from=2026-12-08&to=2026-12-09',
     )
