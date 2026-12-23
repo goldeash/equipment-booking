@@ -1,0 +1,10 @@
+{
+  "measuredAt": "2026-12-23T16:31:46.697Z",
+  "api": "https://equipment-booking-56wo.onrender.com",
+  "requests": 120,
+  "errors": 0,
+  "p50": 72,
+  "p95": 260,
+  "max": 747,
+  "withinOneSecond": 1
+}

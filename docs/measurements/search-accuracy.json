@@ -1,0 +1,857 @@
+{
+  "summary": {
+    "measuredAt": "2026-12-23T16:49:53.125Z",
+    "api": "http://localhost:8080",
+    "queries": 30,
+    "answered": 30,
+    "unavailable": 0,
+    "assistantTop3Accuracy": 0.7333333333333333,
+    "assistantTop3AccuracyOfAll": 0.7333333333333333,
+    "keywordTop3Accuracy": 0.5666666666666667,
+    "fullTextTop3Accuracy": 0,
+    "answersWithOnlyFreeSuggestions": 27,
+    "fallbackAnswers": 7,
+    "byLanguage": {
+      "en": {
+        "queries": 20,
+        "assistant": 13,
+        "keyword": 17,
+        "fullText": 0
+      },
+      "ru": {
+        "queries": 10,
+        "assistant": 9,
+        "keyword": 0,
+        "fullText": 0
+      }
+    },
+    "milliseconds": {
+      "median": 2404,
+      "p95": 4942,
+      "max": 5259,
+      "within10s": 30
+    }
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "text": "I need to record a customer interview with clear sound on 2027-01-13",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 3384,
+      "tools": [
+        "search_catalogue",
+        "get_booked_periods",
+        "get_booked_periods"
+      ],
+      "suggested": [
+        "EQ-AUD-009",
+        "EQ-AUD-005",
+        "EQ-AUD-010",
+        "EQ-AUD-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "recorder",
+      "keywordTop3": [
+        "EQ-AUD-009",
+        "EQ-AUD-005",
+        "EQ-AUD-001"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Sony ICD-UX570 (EQ-AUD-009) - lightweight, portable recorder with good built-in mic; free on 2027-01-13.  \n- Tascam DR-40X (EQ-AUD-005) - rechargeable, portable recorder known for clear, low-noise audio; free on 2027-01-13.  \n- Zoom H5 (EQ-AUD-010) - multi-channel portable recorder offering high-quality sound capture; free on 2027-01-13.  \n- Zoom H5 (EQ-AUD-001) - same high-quality multi-channel recorder, also free on 2027-01-13.",
+      "language": "en"
+    },
+    {
+      "id": "Q02",
+      "text": "Something to show slides to 20 people in a meeting room on 2027-01-14",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 4422,
+      "tools": [
+        "search_catalogue",
+        "list_categories",
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-PRO-002",
+        "EQ-PRO-005",
+        "EQ-PRO-001",
+        "EQ-PRO-007",
+        "EQ-PRO-006",
+        "EQ-PRO-009"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "projector",
+      "keywordTop3": [
+        "EQ-PRO-002",
+        "EQ-PRO-005",
+        "EQ-PRO-008"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- **BenQ MW560 (EQ-PRO-002)** - portable HDMI projector, free on 2027-01-14, ideal for a 20-person meeting room.  \n- **BenQ MW560 (EQ-PRO-005)** - same model, portable with HDMI, available that day, easy to set up from the floor-2 cabinet.  \n- **Epson EB-W51 (EQ-PRO-001)** - portable HDMI projector, free on the requested date, bright enough for a small meeting room.  \n- **Epson EB-W51 (EQ-PRO-007)** - identical model, also free on 2027-01-14, located in the warehouse for quick pickup.  \n- **Optoma HD29i (EQ-PRO-006)** - HDMI with high-resolution output, available on the date, provides clear slide display for 20 attendees.  \n- **Optoma HD29i (EQ-PRO-009)** - same high-resolution HDMI projector, free on 2027-01-14, conveniently placed at the reception desk.",
+      "language": "en"
+    },
+    {
+      "id": "Q03",
+      "text": "A second screen for my desk from 2027-01-15 to 2027-01-24",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 3934,
+      "tools": [
+        "search_catalogue",
+        "list_categories",
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MON-001",
+        "EQ-MON-007",
+        "EQ-MON-006",
+        "EQ-MON-010",
+        "EQ-MON-002"
+      ],
+      "assistantHit": false,
+      "everySuggestionFree": false,
+      "keyword": "monitor",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "**Suggested monitors (free for ≥ 10 days, within the 30-day loan limit)**  \n\n- **Dell P2423D (EQ-MON-001)** - free from 2027-02-04 to 2027-04-21 (77 days) in *Floor 2 equipment cabinet*.  \n- **Dell P2423D (EQ-MON-007)** - free from 2027-02-07 to 2027-04-21 (74 days) in *Floor 2 equipment cabinet*.  \n- **LG 27UL500 (EQ-MON-006)** - free from 2027-01-29 to 2027-04-21 (83 days) in *Main storage room*.  \n- **LG 27UL500 (EQ-MON-010)** - free from 2027-02-02 to 2027-04-21 (79 days) in *Laboratory 1*.  \n- **LG 27UL500 (EQ-MON-002)** - free from 2027-01-30 to 2027-04-21 (82 days) in *Floor 3 media room*.  \n\nAll listed monitors can cover a 10-day period such as **2027-02-04 to 2027-02-13** (or any 10-day window within the shown free runs). The requested dates (2027-01-15 to 2027-01-24) are currently unavailable. Choose one of the above items and a suitable alternative period, then submit a request.",
+      "language": "en"
+    },
+    {
+      "id": "Q04",
+      "text": "We have a video call with a client in a small room without conference equipment on 2027-01-16",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2309,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-LAP-006",
+        "EQ-LAP-010",
+        "EQ-LAP-014",
+        "EQ-LAP-009",
+        "EQ-LAP-003",
+        "EQ-LAP-012"
+      ],
+      "assistantHit": false,
+      "everySuggestionFree": true,
+      "keyword": "conference",
+      "keywordTop3": [
+        "EQ-CON-001",
+        "EQ-CON-004",
+        "EQ-CON-002"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- **Lenovo ThinkPad T14 Gen 4 (EQ-LAP-006)** - free on 2027-01-16, HDMI and long-battery life, ideal for a video call in a small room.  \n- **Lenovo ThinkPad T14 Gen 4 (EQ-LAP-010)** - free on 2027-01-16, same features, located in Laboratory 1 for easy pick-up.  \n- **Lenovo ThinkPad T14 Gen 4 (EQ-LAP-014)** - free on 2027-01-16, portable with HDMI and USB-C, stored in the Floor 3 media room.  \n- **Dell Latitude 5440 (EQ-LAP-009)** - free on 2027-01-16, lightweight with HDMI and long battery, suitable for on-the-go video calls.  \n- **HP EliteBook 840 G10 (EQ-LAP-003)** - free on 2027-01-16, HDMI and USB-C, compact for a small meeting space.  \n- **Apple MacBook Air 13 M2 (EQ-LAP-012)** - free on 2027-01-16, lightweight with long battery, perfect for a sleek video-call setup.",
+      "language": "en"
+    },
+    {
+      "id": "Q05",
+      "text": "I need to take product photos for the online shop on 2027-01-17",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2053,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-CAM-005",
+        "EQ-CAM-011",
+        "EQ-CAM-004",
+        "EQ-CAM-012",
+        "EQ-CAM-010"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "camera",
+      "keywordTop3": [
+        "EQ-CAM-001",
+        "EQ-CAM-005",
+        "EQ-CAM-009"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Canon EOS R50 (EQ-CAM-005) - 4K, wireless, zoom lens; free on 2027-01-17.  \n- GoPro HERO12 Black (EQ-CAM-011) - 4K, waterproof, rechargeable; free on 2027-01-17.  \n- Nikon Z50 (EQ-CAM-004) - 4K, weather-sealed, zoom lens; free on 2027-01-17.  \n- Nikon Z50 (EQ-CAM-012) - 4K, weather-sealed, zoom lens; free on 2027-01-17.  \n- Sony ZV-E10 (EQ-CAM-010) - 4K, lightweight, wireless; free on 2027-01-17.",
+      "language": "en"
+    },
+    {
+      "id": "Q06",
+      "text": "A laptop for a business trip from 2027-01-18 to 2027-01-22",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2280,
+      "tools": [
+        "search_catalogue",
+        "list_categories"
+      ],
+      "suggested": [
+        "EQ-LAP-005",
+        "EQ-LAP-002",
+        "EQ-LAP-008"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "laptop",
+      "keywordTop3": [
+        "EQ-LAP-008",
+        "EQ-LAP-005",
+        "EQ-LAP-002"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "**Available laptops for 2027-01-18 → 2027-01-22**\n\n- Dell Latitude 5440 (EQ-LAP-005) - lightweight, HDMI & USB-C, long battery life; free for the whole period and within the 14-day loan limit.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002) - HDMI, USB-C, long battery life; available for the requested dates and fits the 14-day maximum loan.  \n- Apple MacBook Air 13 M2 (EQ-LAP-008) - lightweight, USB-C, long battery life; free during the trip dates and complies with the 14-day loan rule.",
+      "language": "en"
+    },
+    {
+      "id": "Q07",
+      "text": "I need light for filming an onboarding video on 2027-01-19",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2605,
+      "tools": [
+        "search_catalogue",
+        "list_categories"
+      ],
+      "suggested": [
+        "EQ-LIG-002",
+        "EQ-LIG-008",
+        "EQ-LIG-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "light",
+      "keywordTop3": [
+        "EQ-LIG-002",
+        "EQ-LIG-008",
+        "EQ-LIG-001"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- **Aputure Amaran 100d (EQ-LIG-002)** - portable LED light with tripod mount and wireless control; free on 2027-01-19 and within the 7-day lighting loan limit.  \n- **Aputure Amaran 100d (EQ-LIG-008)** - same model as above, also tripod-mountable and wireless; available on the requested day.  \n- **Godox SL60W (EQ-LIG-001)** - budget-friendly LED light with tripod mount; free on 2027-01-19 and complies with the lighting category loan period.",
+      "language": "en"
+    },
+    {
+      "id": "Q08",
+      "text": "Headphones for calls with clients in the open space from 2027-01-20 to 2027-01-26",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2256,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue"
+      ],
+      "suggested": [],
+      "assistantHit": false,
+      "everySuggestionFree": true,
+      "keyword": "headset",
+      "keywordTop3": [
+        "EQ-HEA-002"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "The catalogue does not have any headphones free from 2027-01-20 to 2027-01-26. You might try different dates or look for headsets instead.",
+      "language": "en"
+    },
+    {
+      "id": "Q09",
+      "text": "I want to test our mobile app on a real Android phone on 2027-01-21",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 1919,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue"
+      ],
+      "suggested": [],
+      "assistantHit": false,
+      "everySuggestionFree": true,
+      "keyword": "phone",
+      "keywordTop3": [
+        "EQ-TES-008"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "The catalogue does not have an Android phone available on 2027-01-21. You could look for an Android device on a different date or consider a different test-device category.",
+      "language": "en"
+    },
+    {
+      "id": "Q10",
+      "text": "A tablet for digital forms during a site visit on 2027-01-22",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2062,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-TAB-003",
+        "EQ-TAB-009",
+        "EQ-TAB-008",
+        "EQ-TAB-002"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "tablet",
+      "keywordTop3": [
+        "EQ-TAB-003",
+        "EQ-TAB-009",
+        "EQ-TAB-002"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Apple iPad 10th generation (EQ-TAB-003) - free on 2027-01-22, touchscreen and long battery life ideal for digital forms.  \n- Apple iPad 10th generation (EQ-TAB-009) - free on 2027-01-22, same features as above, available at the Reception desk.  \n- Samsung Galaxy Tab S9 (EQ-TAB-008) - free on 2027-01-22, high-resolution touchscreen and waterproof, good for field work.  \n- Samsung Galaxy Tab S9 (EQ-TAB-002) - free on 2027-01-22, high-resolution touchscreen, suitable for digital form entry.",
+      "language": "en"
+    },
+    {
+      "id": "Q11",
+      "text": "A camera that can film under water on 2027-01-23",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2972,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue",
+        "list_categories"
+      ],
+      "suggested": [
+        "EQ-CAM-011",
+        "EQ-CAM-003"
+      ],
+      "assistantHit": false,
+      "everySuggestionFree": false,
+      "keyword": "camera",
+      "keywordTop3": [
+        "EQ-CAM-001",
+        "EQ-CAM-005",
+        "EQ-CAM-009"
+      ],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- **GoPro HERO12 Black (EQ-CAM-011)** - waterproof, 4K, first free day 2027-02-03; fits the \"under-water filming\" need.  \n- **GoPro HERO12 Black (EQ-CAM-003)** - waterproof, 4K, first free day 2027-02-06; also suitable for underwater use.  \n\nThe requested date 2027-01-23 is currently booked for all waterproof cameras. The earliest available dates are shown above; the camera loan limit for the *Cameras* category is 7 days, so a one-day booking fits the policy. If you need a different date, let me know.",
+      "language": "en"
+    },
+    {
+      "id": "Q12",
+      "text": "A microphone for a webinar from my desk on 2027-01-24",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 5259,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MIC-006",
+        "EQ-MIC-009",
+        "EQ-MIC-008",
+        "EQ-MIC-004",
+        "EQ-MIC-010"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "microphone",
+      "keywordTop3": [
+        "EQ-MIC-006",
+        "EQ-MIC-009",
+        "EQ-MIC-004"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- **Blue Yeti (EQ-MIC-006)** - USB condenser mic, excellent for clear webinar audio, free on 2027-01-24.  \n- **Blue Yeti (EQ-MIC-009)** - Same high-quality USB mic, available the same day.  \n- **Shure MV7 (EQ-MIC-008)** - Dynamic USB/XLR mic with built-in headphone monitoring, free on 2027-01-24.  \n- **Rode Wireless GO II (EQ-MIC-004)** - Compact wireless mic system, easy desk setup, free on 2027-01-24.  \n- **Rode Wireless GO II (EQ-MIC-010)** - Another unit of the same wireless system, also free on 2027-01-24.",
+      "language": "en"
+    },
+    {
+      "id": "Q13",
+      "text": "Something to film our team event outdoors on 2027-01-25",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 3388,
+      "tools": [
+        "search_catalogue",
+        "get_booked_periods",
+        "get_booked_periods"
+      ],
+      "suggested": [
+        "EQ-CAM-005",
+        "EQ-CAM-013",
+        "EQ-CAM-008"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "camera",
+      "keywordTop3": [
+        "EQ-CAM-005",
+        "EQ-CAM-009",
+        "EQ-CAM-013"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Canon EOS R50 (EQ-CAM-005) - free 2027-01-25 (free period 2027-01-21 to 2027-01-25) and has 4K video.  \n- Canon EOS R50 (EQ-CAM-013) - listed as free from 2027-01-23 onward, covering the requested day, with 4K video.  \n- Nikon Z50 (EQ-CAM-008) - free 2027-01-25 to 2027-01-30, weather-sealed and 4K, suitable for outdoor filming.",
+      "language": "en"
+    },
+    {
+      "id": "Q14",
+      "text": "I need to measure the distance between walls at a customer site on 2027-01-26",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 3040,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue",
+        "list_categories",
+        "get_booked_periods"
+      ],
+      "suggested": [
+        "EQ-MEA-005"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "distance",
+      "keywordTop3": [
+        "EQ-MEA-005",
+        "EQ-MEA-008"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Bosch GLM 50-27 laser distance meter (EQ-MEA-005) - free on 2027-01-26 and within the 7-day loan limit for measuring instruments.",
+      "language": "en"
+    },
+    {
+      "id": "Q15",
+      "text": "A device to check the network cables in the new office on 2027-01-27",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 4795,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-NET-003"
+      ],
+      "assistantHit": false,
+      "everySuggestionFree": false,
+      "keyword": "cable",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "No items are free on 2027-01-27.  \nThe Fluke LinkIQ cable tester (EQ-NET-003) is available from 2027-01-28 to 2027-04-21, so you could book it for that period instead.",
+      "language": "en"
+    },
+    {
+      "id": "Q16",
+      "text": "Aerial photos of the building roof for an inspection on 2027-01-28",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2022,
+      "tools": [
+        "search_catalogue",
+        "list_categories"
+      ],
+      "suggested": [
+        "EQ-DRO-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "drone",
+      "keywordTop3": [
+        "EQ-DRO-001"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- **DJI Mini 4 Pro (EQ-DRO-001)** - a specialised drone with 4K video, GPS and outdoor-use capability; it is free on 2027-01-28 and the 3-day loan limit covers a one-day inspection.  \n\nPlease open the item and send a request to the equipment manager.",
+      "language": "en"
+    },
+    {
+      "id": "Q17",
+      "text": "A portable projector for a client meeting at their office on 2027-01-29",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2404,
+      "tools": [
+        "search_catalogue",
+        "get_booked_periods"
+      ],
+      "suggested": [
+        "EQ-PRO-002",
+        "EQ-PRO-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "projector",
+      "keywordTop3": [
+        "EQ-PRO-002",
+        "EQ-PRO-001",
+        "EQ-PRO-003"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- BenQ MW560 (EQ-PRO-002) - portable, HDMI, free on 2027-01-29.  \n- Epson EB-W51 (EQ-PRO-001) - portable, HDMI, free on 2027-01-29.",
+      "language": "en"
+    },
+    {
+      "id": "Q18",
+      "text": "A wireless microphone for a presenter who walks on the stage on 2027-01-30",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2154,
+      "tools": [
+        "search_catalogue",
+        "list_categories"
+      ],
+      "suggested": [
+        "EQ-MIC-007",
+        "EQ-MIC-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "microphone",
+      "keywordTop3": [
+        "EQ-MIC-001",
+        "EQ-MIC-007",
+        "EQ-MIC-008"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Rode Wireless GO II (EQ-MIC-007) - wireless, lightweight and rechargeable; free on 2027-01-30; ideal for a presenter moving on stage.  \n- Rode Wireless GO II (EQ-MIC-001) - same features and availability; free on 2027-01-30; perfect for a walking presenter.",
+      "language": "en"
+    },
+    {
+      "id": "Q19",
+      "text": "A laptop with long battery life for a training outside the office from 2027-01-31 to 2027-02-02",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2051,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-LAP-002",
+        "EQ-LAP-006",
+        "EQ-LAP-010",
+        "EQ-LAP-014",
+        "EQ-LAP-009"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "laptop",
+      "keywordTop3": [
+        "EQ-LAP-009",
+        "EQ-LAP-002",
+        "EQ-LAP-006"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002) - long-battery model, free 31 Jan 2027 - 02 Feb 2027, located on Floor 3 media room.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-006) - long-battery model, free 31 Jan 2027 - 02 Feb 2027, stored in Main storage room.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-010) - long-battery model, free 31 Jan 2027 - 02 Feb 2027, in Laboratory 1.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-014) - long-battery model, free 31 Jan 2027 - 02 Feb 2027, on Floor 3 media room.  \n- Dell Latitude 5440 (EQ-LAP-009) - long-battery, lightweight, free 31 Jan 2027 - 02 Feb 2027, in Warehouse.",
+      "language": "en"
+    },
+    {
+      "id": "Q20",
+      "text": "I need to check the temperature of electrical panels on 2027-02-01",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 431,
+      "tools": [],
+      "suggested": [],
+      "assistantHit": false,
+      "everySuggestionFree": true,
+      "keyword": "thermal",
+      "keywordTop3": [
+        "EQ-MEA-003",
+        "EQ-MEA-006",
+        "EQ-MEA-009"
+      ],
+      "keywordHit": true,
+      "fullTextHit": false,
+      "reply": "I'm sorry, I can only help with equipment bookings from our catalogue.",
+      "language": "en"
+    },
+    {
+      "id": "Q21",
+      "text": "Нужна камера для съёмки интервью 2027-02-02",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2050,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-CAM-002",
+        "EQ-CAM-005",
+        "EQ-CAM-013",
+        "EQ-CAM-004",
+        "EQ-CAM-008",
+        "EQ-CAM-012"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "камера",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Sony ZV-E10 (EQ-CAM-002) - лёгкая 4K-камера, свободна 2 февраля 2027.  \n- Canon EOS R50 (EQ-CAM-005) - 4K, беспроводная, свободна 2 февраля 2027.  \n- Canon EOS R50 (EQ-CAM-013) - та же модель, свободна 2 февраля 2027.  \n- Nikon Z50 (EQ-CAM-004) - 4K, защищённый корпус, свободна 2 февраля 2027.  \n- Nikon Z50 (EQ-CAM-008) - 4K, защищённый корпус, свободна 2 февраля 2027.  \n- Nikon Z50 (EQ-CAM-012) - 4K, защищённый корпус, свободна 2 февраля 2027.",
+      "language": "ru"
+    },
+    {
+      "id": "Q22",
+      "text": "Нужен проектор для презентации 2027-02-03",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 1807,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-PRO-003",
+        "EQ-PRO-006",
+        "EQ-PRO-009",
+        "EQ-PRO-012"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "проектор",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Optoma HD29i (EQ-PRO-003) - свободен 3 февраля 2027, HDMI, высокое разрешение, находится на стойке приёма.  \n- Optoma HD29i (EQ-PRO-006) - свободен 3 февраля 2027, HDMI, высокое разрешение, в медиакомнате 3-го этажа.  \n- Optoma HD29i (EQ-PRO-009) - свободен 3 февраля 2027, HDMI, высокое разрешение, находится на стойке приёма.  \n- Optoma HD29i (EQ-PRO-012) - свободен 3 февраля 2027, HDMI, высокое разрешение, в медиакомнате 3-го этажа.",
+      "language": "ru"
+    },
+    {
+      "id": "Q23",
+      "text": "Гарнитура для звонков с клиентами с 2027-02-04 по 2027-02-08",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2744,
+      "tools": [
+        "list_categories",
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-HEA-005",
+        "EQ-HEA-007",
+        "EQ-HEA-011",
+        "EQ-HEA-010",
+        "EQ-HEA-006"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "гарнитура",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Jabra Evolve2 65 (EQ-HEA-005) - свободна 2027-02-04 - 2027-02-08, Bluetooth, шумоподавление, беспроводная.  \n- Jabra Evolve2 65 (EQ-HEA-007) - свободна 2027-02-04 - 2027-02-08, Bluetooth, шумоподавление, беспроводная.  \n- Jabra Evolve2 65 (EQ-HEA-011) - свободна 2027-02-04 - 2027-02-08, Bluetooth, шумоподавление, беспроводная.  \n- Poly Voyager Focus 2 (EQ-HEA-010) - свободна 2027-02-04 - 2027-02-08, Bluetooth, шумоподавление, перезаряжаемая.  \n- Poly Voyager Focus 2 (EQ-HEA-006) - свободна 2027-02-04 - 2027-02-08, Bluetooth, шумоподавление, перезаряжаемая.",
+      "language": "ru"
+    },
+    {
+      "id": "Q24",
+      "text": "Монитор на рабочее место нового сотрудника с 2027-02-05 по 2027-02-18",
+      "http": 200,
+      "model": "openai/gpt-oss-120b",
+      "usedFallback": false,
+      "milliseconds": 2075,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MON-001",
+        "EQ-MON-006",
+        "EQ-MON-010",
+        "EQ-MON-002",
+        "EQ-MON-008"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "монитор",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Dell P2423D (EQ-MON-001) - свободен с 2027-02-04, покрывает весь запрошенный период; HDMI, высокое разрешение.  \n- LG 27UL500 (EQ-MON-006) - свободен с 2027-01-29, покрывает даты 2027-02-05 - 2027-02-18; 4K, HDMI.  \n- LG 27UL500 (EQ-MON-010) - свободен с 2027-02-02, покрывает требуемый интервал; 4K, HDMI.  \n- LG 27UL500 (EQ-MON-002) - свободен с 2027-01-30, покрывает даты 2027-02-05 - 2027-02-18; 4K, HDMI.  \n- LG 27UL500 (EQ-MON-008) - свободен с 2027-02-03, покрывает весь период; 4K, HDMI.",
+      "language": "ru"
+    },
+    {
+      "id": "Q25",
+      "text": "Ноутбук для командировки с 2027-02-06 по 2027-02-09",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 3868,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-LAP-005",
+        "EQ-LAP-002",
+        "EQ-LAP-006",
+        "EQ-LAP-010",
+        "EQ-LAP-008",
+        "EQ-LAP-014"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "ноутбук",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Dell Latitude 5440 (EQ-LAP-005) - доступен с 2027-02-05 по 2027-04-21, покрывает 6-9 февраля.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-002) - доступен с 2027-01-29 по 2027-04-21, покрывает 6-9 февраля.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-006) - доступен с 2027-01-27 по 2027-04-21, покрывает 6-9 февраля.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-010) - доступен с 2027-01-30 по 2027-04-21, покрывает 6-9 февраля.  \n- Apple MacBook Air 13 M2 (EQ-LAP-008) - доступен с 2027-02-03 по 2027-04-21, покрывает 6-9 февраля.  \n- Lenovo ThinkPad T14 Gen 4 (EQ-LAP-014) - доступен с 2027-01-26 по 2027-04-21, покрывает 6-9 февраля.",
+      "language": "ru"
+    },
+    {
+      "id": "Q26",
+      "text": "Чем записать звук на встрече 2027-02-07?",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 1744,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MIC-003",
+        "EQ-MIC-006",
+        "EQ-MIC-009",
+        "EQ-MIC-002",
+        "EQ-MIC-005",
+        "EQ-MIC-008"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "диктофон",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- **Blue Yeti (EQ-MIC-003)** - свободен 07.02.2027, находится у ресепшн, подходит для записи.\n- **Blue Yeti (EQ-MIC-006)** - свободен 07.02.2027, находится в медиа-комнате 3-го этажа, удобно для встречи.\n- **Blue Yeti (EQ-MIC-009)** - свободен 07.02.2027, находится у ресепшн, самый длинный свободный период с 07.02.2027 по 21.04.2027.\n- **Shure MV7 (EQ-MIC-002)** - свободен 07.02.2027, находится в лаборатории 1, хорош для профессиональной записи.\n- **Shure MV7 (EQ-MIC-005)** - свободен 07.02.2027, находится в шкафу 2-го этажа, подходит для записи с шумоподавлением.\n- **Shure MV7 (EQ-MIC-008)** - свободен 07.02.2027, находится в лаборатории 1, доступен на весь период с 04.02.2027 по 21.04.2027.",
+      "language": "ru"
+    },
+    {
+      "id": "Q27",
+      "text": "Нужен свет для фотосессии 2027-02-08",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 1777,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-LIG-001",
+        "EQ-LIG-005",
+        "EQ-LIG-007"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "свет",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Godox SL60W (EQ-LIG-001) - свободен 2027-02-08  \n- Godox SL60W (EQ-LIG-005) - свободен 2027-02-08  \n- Godox SL60W (EQ-LIG-007) - свободен 2027-02-08",
+      "language": "ru"
+    },
+    {
+      "id": "Q28",
+      "text": "Планшет для демонстрации продукта клиенту 2027-02-09",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 2840,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-TAB-003",
+        "EQ-TAB-009",
+        "EQ-TAB-004",
+        "EQ-TAB-010",
+        "EQ-TAB-005",
+        "EQ-TAB-008"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "планшет",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Apple iPad 10th generation (EQ-TAB-003) - доступен 2027-02-09  \n- Apple iPad 10th generation (EQ-TAB-009) - доступен 2027-02-09  \n- Samsung Galaxy Tab S9 (EQ-TAB-004) - доступен 2027-02-09  \n- Samsung Galaxy Tab S9 (EQ-TAB-010) - доступен 2027-02-09  \n- Apple iPad 10th generation (EQ-TAB-005) - доступен 2027-02-09  \n- Samsung Galaxy Tab S9 (EQ-TAB-008) - доступен 2027-02-09",
+      "language": "ru"
+    },
+    {
+      "id": "Q29",
+      "language": "ru",
+      "text": "Комплект для видеоконференции в переговорной 2027-02-10",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 4942,
+      "tools": [
+        "search_catalogue",
+        "search_catalogue",
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MIC-003",
+        "EQ-CAM-003"
+      ],
+      "assistantHit": false,
+      "everySuggestionFree": true,
+      "keyword": "конференц",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- **Blue Yeti (EQ-MIC-003)** - свободен 2027-02-10, подходит как микрофон для видеоконференции.  \n- **GoPro HERO12 Black (EQ-CAM-003)** - свободен 2027-02-10, обеспечивает видеосвязь в переговорной.  \n- **BenQ MW560 (EQ-PRO-019)** - свободен 2027-02-10, проектор для демонстрации презентаций."
+    },
+    {
+      "id": "Q30",
+      "language": "ru",
+      "text": "Микрофон для записи подкаста 2027-02-11",
+      "http": 200,
+      "model": "openai/gpt-oss-20b",
+      "usedFallback": true,
+      "milliseconds": 3016,
+      "tools": [
+        "search_catalogue"
+      ],
+      "suggested": [
+        "EQ-MIC-006",
+        "EQ-MIC-009",
+        "EQ-MIC-004",
+        "EQ-MIC-007",
+        "EQ-MIC-001"
+      ],
+      "assistantHit": true,
+      "everySuggestionFree": true,
+      "keyword": "микрофон",
+      "keywordTop3": [],
+      "keywordHit": false,
+      "fullTextHit": false,
+      "reply": "- Blue Yeti (EQ-MIC-006) - свободен 2027-02-11, подходит для записи подкаста.  \n- Blue Yeti (EQ-MIC-009) - свободен 2027-02-11, подходит для записи подкаста.  \n- Rode Wireless GO II (EQ-MIC-004) - свободен 2027-02-11, подходит для записи подкаста.  \n- Rode Wireless GO II (EQ-MIC-007) - свободен 2027-02-11, подходит для записи подкаста.  \n- Rode Wireless GO II (EQ-MIC-001) - свободен 2027-02-11, подходит для записи подкаста."
+    }
+  ]
+}

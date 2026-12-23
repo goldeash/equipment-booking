@@ -1,0 +1,68 @@
+{
+  "measuredAt": "2026-12-23T16:30:25.329Z",
+  "api": "http://localhost:8080",
+  "users": 50,
+  "seconds": 60,
+  "reads": {
+    "all": {
+      "requests": 23403,
+      "errors": 0,
+      "p50": 125,
+      "p95": 180,
+      "p99": 249,
+      "max": 1389,
+      "withinOneSecond": 0.9993590565312139
+    },
+    "item": {
+      "requests": 4669,
+      "errors": 0,
+      "p50": 80,
+      "p95": 113,
+      "p99": 159,
+      "max": 1061,
+      "withinOneSecond": 0.9995716427500535
+    },
+    "bookedPeriods": {
+      "requests": 4689,
+      "errors": 0,
+      "p50": 116,
+      "p95": 160,
+      "p99": 209,
+      "max": 1068,
+      "withinOneSecond": 0.999786734911495
+    },
+    "search": {
+      "requests": 14045,
+      "errors": 0,
+      "p50": 136,
+      "p95": 194,
+      "p99": 301,
+      "max": 1389,
+      "withinOneSecond": 0.9991456034175863
+    }
+  },
+  "readThroughputPerSecond": 390,
+  "bookings": {
+    "requests": 50,
+    "errors": 0,
+    "p50": 1156,
+    "p95": 1193,
+    "p99": 1195,
+    "max": 1195,
+    "withinOneSecond": 0.12,
+    "statuses": {
+      "201": 48,
+      "409": 2
+    }
+  },
+  "contested": {
+    "item": "EQ-TAB-004",
+    "start": "2027-06-24",
+    "end": "2027-06-26",
+    "statuses": {
+      "201": 1,
+      "409": 19
+    },
+    "accepted": 1
+  }
+}
