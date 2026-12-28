@@ -54,4 +54,4 @@ All settings come from configuration and environment variables; no secret is sto
 
 The integration tests rebuild the schema of the test database from the migrations before they run and need the variables `EB_TEST_DB_OWNER_CONNECTION` and `EB_TEST_DB_APP_CONNECTION`; without them they are skipped. Changes to the assistant answer check were also verified by mutation: the new tests fail when the checked rule is switched off.
 
-On 16 December 2026 the 309 tests passed, with a line coverage of the business logic (Domain and Application) of 88.6% and a branch coverage of 81%. The CI pipeline measures the coverage in every run and fails below 70%, see [docs/cicd](../cicd/README.md). The command for a local measurement is in the [root README](../../README.md#tests).
+On 28 December 2026 the 310 tests passed, with a line coverage of the business logic (Domain and Application) of 90.2% and a branch coverage of 82.1%. The CI pipeline measures the coverage in every run and fails below 70%, see [docs/cicd](../cicd/README.md). The command for a local measurement is in the [root README](../../README.md#tests).
