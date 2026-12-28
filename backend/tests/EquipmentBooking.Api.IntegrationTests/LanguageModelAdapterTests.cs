@@ -25,6 +25,7 @@ public sealed class LanguageModelAdapterTests
         PurposeFallbackModel = "primary-model",
         GuardModel = "guard-model",
         TimeoutSeconds = 5,
+        MaxOutputTokensByModel = new(StringComparer.Ordinal) { ["second-fallback-model"] = 800 },
     };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -170,6 +171,17 @@ public sealed class LanguageModelAdapterTests
         provider.RequestedModels.ShouldBe(["primary-model", "fallback-model"]);
     }
 
+    [Fact]
+    public async Task A_model_with_a_lower_provider_limit_gets_a_smaller_output_limit()
+    {
+        var provider = new FakeProvider(model => model == "second-fallback-model" ? Completion(model, "Last fallback answer") : Status(HttpStatusCode.ServiceUnavailable));
+
+        var completion = await Gateway(provider).CompleteAsync(ModelTask.Chat, [new ChatMessage(ChatRole.User, "Hi")], new ChatOptions { MaxOutputTokens = 1200 }, Cancellation);
+
+        completion.Model.ShouldBe("second-fallback-model");
+        provider.MaxOutputTokens.ShouldBe([1200, 1200, 800]);
+    }
+
     private static HttpResponseMessage RateLimited(string retryAfterSeconds)
     {
         var response = Status(HttpStatusCode.TooManyRequests);
@@ -198,11 +210,17 @@ public sealed class LanguageModelAdapterTests
     {
         public List<string> RequestedModels { get; } = [];
 
+        public List<int?> MaxOutputTokens { get; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             using var document = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
             var model = document.RootElement.GetProperty("model").GetString()!;
             RequestedModels.Add(model);
+            MaxOutputTokens.Add(
+                document.RootElement.TryGetProperty("max_completion_tokens", out var completionLimit) ? completionLimit.GetInt32()
+                : document.RootElement.TryGetProperty("max_tokens", out var limit) ? limit.GetInt32()
+                : null);
             return answer(model);
         }
     }

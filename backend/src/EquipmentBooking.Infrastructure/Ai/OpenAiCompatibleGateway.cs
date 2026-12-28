@@ -58,7 +58,7 @@ public sealed class OpenAiCompatibleGateway : ILanguageModelGateway
             beforeAttempt?.Invoke();
             try
             {
-                var response = await Client(model).GetResponseAsync(messages, options.Clone(), timeout.Token);
+                var response = await Client(model).GetResponseAsync(messages, OptionsFor(model, options), timeout.Token);
                 return new ModelCompletion(response.Text, model, index > 0, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -100,6 +100,18 @@ public sealed class OpenAiCompatibleGateway : ILanguageModelGateway
         }
 
         return null;
+    }
+
+    /// <summary>Options of one attempt; the output limit is lowered for a model whose provider rejects larger requests.</summary>
+    private ChatOptions OptionsFor(string model, ChatOptions options)
+    {
+        var attempt = options.Clone();
+        if (_options.MaxOutputTokensByModel.TryGetValue(model, out var limit) && (attempt.MaxOutputTokens is null || attempt.MaxOutputTokens > limit))
+        {
+            attempt.MaxOutputTokens = limit;
+        }
+
+        return attempt;
     }
 
     /// <summary>Error message of the provider, for example which rate limit was reached; it never contains the key or the messages.</summary>

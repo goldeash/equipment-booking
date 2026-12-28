@@ -17,6 +17,9 @@ public sealed class LanguageModelOptions
     /// <summary>Models tried in order when the primary chat model fails or is rate limited; each has its own rate limit at the provider.</summary>
     public string[] ChatFallbackModels { get; init; } = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 
+    /// <summary>Upper limit of output tokens per request for models whose provider limit is lower than the limit the caller asks for.</summary>
+    public Dictionary<string, int> MaxOutputTokensByModel { get; init; } = new(StringComparer.Ordinal) { ["qwen/qwen3.8-27b"] = 800 };
+
     /// <summary>Small and fast model of the purpose check (JSON answer).</summary>
     public string PurposeModel { get; init; } = "openai/gpt-oss-20b";
 
