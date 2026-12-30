@@ -28,7 +28,8 @@ public sealed class BookingReader
                 booking.Id,
                 Item = new BookingItemInfo(booking.EquipmentItemId, booking.EquipmentItem!.InventoryNumber, booking.EquipmentItem.Name, booking.EquipmentItem.Category!.Name),
                 booking.RequesterId,
-                Requester = _db.Users.Where(user => user.Id == booking.RequesterId).Select(user => new { user.FullName, user.DepartmentId }).FirstOrDefault(),
+                RequesterName = _db.Users.Where(user => user.Id == booking.RequesterId).Select(user => user.FullName).FirstOrDefault(),
+                RequesterDepartmentId = _db.Users.Where(user => user.Id == booking.RequesterId).Select(user => (long?)user.DepartmentId).FirstOrDefault(),
                 booking.StartDate,
                 booking.EndDate,
                 booking.Purpose,
@@ -41,7 +42,7 @@ public sealed class BookingReader
                         .FirstOrDefault(),
                 booking.CreatedAt,
                 Decision = booking.Decisions
-                    .Where(decision => decision.SupersededAt == null)
+                    .Where(decision => decision.BookingId == id && decision.SupersededAt == null)
                     .Select(decision => new DecisionInfo(
                         decision.DecisionSourceCode,
                         decision.Outcome,
@@ -53,7 +54,7 @@ public sealed class BookingReader
                     ? null
                     : new LoanInfo(booking.Loan.IssuedAt, booking.Loan.DueAt, booking.Loan.ReturnedAt, booking.Loan.ReturnConditionCode, booking.Loan.ReturnComment),
                 Routing = _db.ApprovalAssessments
-                    .Where(assessment => assessment.BookingId == booking.Id)
+                    .Where(assessment => assessment.BookingId == id)
                     .OrderByDescending(assessment => assessment.AssessedAt)
                     .ThenByDescending(assessment => assessment.Id)
                     .Select(assessment => new RoutingInfo(
@@ -72,7 +73,7 @@ public sealed class BookingReader
             ?? throw new NotFoundException("Booking", id);
 
         var isOwner = row.RequesterId == _currentUser.UserIdOrNull;
-        var isDepartmentManager = _currentUser.IsInRole(RoleCodes.Manager) && row.Requester?.DepartmentId == _currentUser.DepartmentId;
+        var isDepartmentManager = _currentUser.IsInRole(RoleCodes.Manager) && row.RequesterDepartmentId == _currentUser.DepartmentId;
         var isAdministrator = _currentUser.IsInRole(RoleCodes.Administrator);
         if (!isOwner && !isDepartmentManager && !isAdministrator)
         {
@@ -84,7 +85,7 @@ public sealed class BookingReader
             row.Id,
             row.Item,
             row.RequesterId,
-            row.Requester?.FullName,
+            row.RequesterName,
             row.StartDate,
             row.EndDate,
             row.Purpose,

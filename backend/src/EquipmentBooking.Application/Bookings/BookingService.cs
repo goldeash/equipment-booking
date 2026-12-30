@@ -52,8 +52,8 @@ public sealed class BookingService
         await _createValidator.EnsureValidAsync(request, cancellationToken);
         var requesterId = _currentUser.UserId;
         var period = new DateRange(request.StartDate, request.EndDate);
-        var today = await _calendar.GetTodayAsync(cancellationToken);
         var settings = await _calendar.GetSettingsAsync(cancellationToken);
+        var today = OrganisationCalendar.ToLocalDate(_calendar.Now, settings.TimeZone);
 
         var bookingId = await RunWithConflictDetailsAsync(request.EquipmentItemId, period, async ct =>
         {
@@ -80,8 +80,8 @@ public sealed class BookingService
     {
         await _changeValidator.EnsureValidAsync(request, cancellationToken);
         var period = new DateRange(request.StartDate, request.EndDate);
-        var today = await _calendar.GetTodayAsync(cancellationToken);
         var settings = await _calendar.GetSettingsAsync(cancellationToken);
+        var today = OrganisationCalendar.ToLocalDate(_calendar.Now, settings.TimeZone);
         var itemId = await GetOwnedItemIdAsync(id, cancellationToken);
 
         await RunWithConflictDetailsAsync(itemId, period, async ct =>
