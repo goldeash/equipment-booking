@@ -38,7 +38,7 @@ describe('BookingForm', () => {
 
     await user.click(screen.getByRole('button', { name: /dates/i }))
     if (day.month() !== dayjs().month()) {
-      await user.click(screen.getByRole('button', { name: /next/i }))
+      await user.click(await screen.findByRole('button', { name: /next month/i, hidden: true }))
     }
     const dayCell = () =>
       screen.findByRole('button', { name: day.format('D MMMM YYYY'), hidden: true })

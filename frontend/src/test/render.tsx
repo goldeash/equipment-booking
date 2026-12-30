@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, type RenderResult } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { theme } from '../app/theme'
 
 /** Renders a component with the providers of the application and a memory router at the given entry. */
 export function renderWithProviders(ui: ReactElement, path = '/', entry = path): RenderResult {
@@ -18,7 +19,7 @@ export function renderWithProviders(ui: ReactElement, path = '/', entry = path):
     { initialEntries: [entry] },
   )
   return render(
-    <MantineProvider>
+    <MantineProvider theme={theme}>
       <DatesProvider settings={{}}>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
