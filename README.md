@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/goldeash/equipment-booking/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/goldeash/equipment-booking/actions/workflows/ci-cd.yml)
 
-Web-based equipment reservation and inventory management system with AI-assisted request handling. Employees find shared equipment and book it for date ranges, overlapping bookings are rejected, routine requests can be approved automatically and every other request goes to the department manager, administrators issue and receive items and keep the condition and maintenance history.
+Web-based equipment reservation and inventory management system. Employees find shared equipment and book it for date ranges, overlapping bookings are rejected, routine requests can be approved automatically and every other request goes to the department manager, administrators issue and receive items and keep the condition and maintenance history.
 
 Bachelor diploma project, European Humanities University, by Denis Ivanets.
 
