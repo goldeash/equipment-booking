@@ -1,6 +1,7 @@
 // Measures NFR-01 (95% of catalogue and booking operations within 1 s at 50 concurrent users) and KPI-4
 // (no overlapping booking is accepted, also for simultaneous requests) against a running API with the demo data.
 // The booking phases create bookings, so the script refuses to run against production.
+// All virtual users share one address, so the API runs with a raised limit (RateLimiting__GlobalPermitsPerMinute=1000000).
 //   EB_API_URL=http://localhost:8080 EB_PASSWORD=... EB_USERS=50 EB_SECONDS=60 node tools/measurements/load-test.mjs <result.json>
 
 import fs from 'node:fs';
@@ -55,7 +56,7 @@ function summarise(samples) {
       p50: percentile(times, 50),
       p95: percentile(times, 95),
       p99: percentile(times, 99),
-      max: Math.max(...times),
+      max: times.reduce((largest, time) => Math.max(largest, time), 0),
       withinOneSecond: rows.filter((row) => row.ms <= 1000).length / rows.length,
     };
   };
@@ -95,7 +96,22 @@ await Promise.all(Array.from({ length: users }, virtualUser));
 // Phase 2: one booking request from each user at the same moment, each for another item. Items whose fixed
 // checks route them to a manager are used, so the phase measures the booking path without the language model.
 const threshold = Number(process.env.EB_THRESHOLD ?? 500);
-const routedItems = items.filter((item) => item.status === 'available' && item.value >= threshold).slice(0, users);
+const candidates = items.filter((item) => item.status === 'available' && item.value >= threshold);
+const routedItems = candidates.slice(0, users);
+
+// Warm-up: a few sequential bookings of other items, so the burst measures a running service and not the first
+// compilation of the booking path after a restart. Their times are reported separately.
+const warmupStart = iso(addDays(today, 140));
+const warmupEnd = iso(addDays(new Date(`${warmupStart}T00:00:00Z`), 1));
+const warmupSamples = [];
+for (const item of candidates.slice(users, users + 5)) {
+  warmupSamples.push(await timed('warmupBooking', '/api/v1/bookings', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ equipmentItemId: item.id, startDate: warmupStart, endDate: warmupEnd, purpose: 'Warm-up of the booking service' }),
+  }));
+}
+console.log(`Warm-up: ${warmupSamples.length} sequential bookings`);
 const bookingStart = iso(addDays(today, 150 + Math.floor(Math.random() * 20)));
 const bookingEnd = iso(addDays(new Date(`${bookingStart}T00:00:00Z`), 1));
 console.log(`Phase 2: ${routedItems.length} simultaneous booking requests`);
@@ -124,6 +140,7 @@ const result = {
   seconds,
   reads: summarise(readSamples),
   readThroughputPerSecond: Math.round(readSamples.length / seconds),
+  warmup: { ...summarise(warmupSamples).all, statuses: statusCounts(warmupSamples) },
   bookings: { ...summarise(bookingSamples).all, statuses: statusCounts(bookingSamples) },
   contested: { item: contested.inventoryNumber, start: contestStart, end: contestEnd, statuses: statusCounts(contestSamples), accepted: contestSamples.filter((row) => row.status === 201).length },
 };
